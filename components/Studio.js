@@ -1,17 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import IdeaCard from "./IdeaCard";
 import Bars from "./Bars";
 import Footage from "./Footage";
 
-const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool"];
+const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool","Content creator"];
 const GOALS = [["bookings","Bookings"],["walk-ins","Walk-ins"],["sales","Sales"],["followers","Followers"]];
 const CAMS = [["owner","Owner"],["staff","Staff"],["none","Nobody (hands/product)"]];
 const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
 
 export default function Studio({ stats }) {
   const [kind, setKind] = useState("");
+  const [other, setOther] = useState(false);
+  const kindRef = useRef(null);
   const [biz, setBiz] = useState("");
   const [aud, setAud] = useState("");
   const [goal, setGoal] = useState("bookings");
@@ -52,9 +54,10 @@ export default function Studio({ stats }) {
         <div className="layout">
           <form className="glass rail" onSubmit={run}>
             <label className="l" htmlFor="kind">Type of business</label>
-            <input id="kind" className="inp" value={kind} onChange={e => setKind(e.target.value)} placeholder="Type any business, or pick one" />
+            <input id="kind" ref={kindRef} className="inp" value={kind} onChange={e => { setKind(e.target.value); setOther(false); }} placeholder={other ? "Type your business here, for example: mobile car wash" : "Type any business, or pick one"} />
             <div className="chips small" style={{ marginTop: 8 }}>
               {KINDS.map(k => <button type="button" key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
+              <button type="button" className="chip" aria-pressed={other} onClick={() => { setKind(""); setOther(true); setTimeout(() => kindRef.current?.focus(), 0); }}>Other</button>
             </div>
             <label className="l" htmlFor="biz">Business name (optional)</label>
             <input id="biz" className="inp" value={biz} onChange={e => setBiz(e.target.value)} placeholder="e.g. Maple Street Bakery" />
