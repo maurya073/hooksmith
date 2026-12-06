@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+httpx
+apscheduler
+anthropic
+python-multipart
+# optional, for auto-captions:
+# faster-whisper

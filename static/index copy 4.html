@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hooksmith</title>
+<style>
+:root{--bg:#F2F4F7;--surface:#fff;--ink:#13202D;--muted:#5B6877;--line:#DDE2E9;--accent:#C2185B;--soft:#FBE4EE;--blue:#2F4FA2;--good:#1E7D4F;--bad:#B3261E}
+@media(prefers-color-scheme:dark){:root{--bg:#0F1720;--surface:#17212C;--ink:#E8EDF3;--muted:#9AA7B6;--line:#283543;--accent:#FF6FA5;--soft:#3A1B2A;--blue:#8FA8F0;--good:#5FCB93;--bad:#FF8A80;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}.pill{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--accent);font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{display:none}section.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:600 14px system-ui;cursor:pointer}
+button.g{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{color:var(--muted);font-size:13px}
+.tag{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--accent)}
+.hook{background:var(--bg);border-radius:8px;padding:8px 10px;font-weight:600;margin:8px 0}
+h3{margin:0 0 6px;font-size:1.02rem}ul{margin:4px 0;padding-left:18px}
+.ok{color:var(--good)}.err{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}video{max-width:100%;max-height:420px;border-radius:10px;background:#000}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;max-width:90vw}
+</style></head><body><div class="wrap">
+<header><div><h1>Hooksmith</h1><span class="muted">Studies your Instagram, writes the hooks, makes the Reel, posts it daily.</span></div><div id="badges" class="row"></div></header>
+<nav id="nav"></nav>
+
+<section id="account"><div class="card" id="accBox"></div>
+<div class="card"><h3>How it runs</h3><ul class="muted">
+<li><b>Study:</b> reads your past Reels and results, then writes a playbook of what works for this account.</li>
+<li><b>Ideas:</b> writes the next Reels from that playbook, with the hook, script and what to film.</li>
+<li><b>Studio:</b> you upload clips and music. It edits them (hook text, captions, music) into a Reel.</li>
+<li><b>Daily post:</b> at your set time it posts the next approved Reel, then learns from the results overnight.</li></ul></div></section>
+
+<section id="playbook"><div class="row" style="margin-bottom:10px"><button class="b" id="studyBtn">Study the account</button><span class="muted">Needs synced Reels with views.</span></div><div id="pbBox"></div></section>
+
+<section id="ideas"><div class="row" style="margin-bottom:10px"><button class="b" id="genBtn">Generate 7 ideas</button><span class="muted" id="genMsg"></span></div><div class="grid" id="ideaGrid"></div></section>
+
+<section id="studio">
+<div class="card"><h3>Upload clips and music</h3><div class="row"><input type="file" id="file" accept="video/*,audio/*" style="max-width:320px"><input id="note" placeholder="Note: what is in this clip?" style="max-width:340px"><button class="b" id="upBtn">Upload</button></div><div id="upList" class="muted" style="margin-top:10px"></div></div>
+<h3 style="margin:14px 0 8px">Queue</h3><div id="queue"></div></section>
+
+<section id="settings"><div class="card" style="max-width:560px">
+<label for="s_business">Business (what you sell, who to)</label><textarea id="s_business" rows="3"></textarea>
+<label for="s_niche">Niche</label><input id="s_niche">
+<label for="s_posts_per_day">Posts per day</label><input id="s_posts_per_day" type="number" min="1" max="3">
+<label for="s_post_time">Daily post time (24h)</label><input id="s_post_time" type="time">
+<label for="s_timezone">Timezone</label><input id="s_timezone" placeholder="Asia/Kolkata">
+<label for="s_auto_approve">Auto-approve drafts</label><select id="s_auto_approve"><option value="0">No, I approve each Reel</option><option value="1">Yes, post drafts automatically</option></select>
+<div style="margin-top:14px"><button class="b" id="saveS">Save</button></div></div></section>
+</div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tabs=[["account","Account"],["playbook","Playbook"],["ideas","Ideas"],["studio","Studio"],["settings","Settings"]];
+$("#nav").innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+function show(t){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));if(t==="playbook")loadPB();if(t==="ideas")loadIdeas();if(t==="studio"){loadUp();loadQ()}location.hash=t}
+$("#nav").onclick=e=>{if(e.target.dataset.t)show(e.target.dataset.t)};
+function toast(m,bad){const t=$("#toast");t.textContent=m;t.style.display="block";t.style.background=bad?"var(--bad)":"var(--ink)";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",4500)}
+async function api(p,o={}){const h=o.body&&!(o.body instanceof FormData)?{"Content-Type":"application/json"}:{};const r=await fetch(p,{...o,headers:h,body:o.body instanceof FormData?o.body:o.body&&JSON.stringify(o.body)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.detail||r.statusText);return j}
+async function act(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent="Working...";try{await fn()}catch(e){toast(e.message,1)}btn.disabled=false;btn.textContent=t}
+let ST={};
+async function loadStatus(){ST=await api("/api/status");const a=ST.account;
+$("#badges").innerHTML=(ST.demo_mode?'<span class="pill">Demo mode</span>':'')+(ST.claude_ready?'':'<span class="pill">No Claude key</span>')+(a?`<span class="pill">@${esc(a.username)}</span>`:'');
+$("#accBox").innerHTML=a?`<h3>Connected: @${esc(a.username)} ${a.demo?'(demo data)':''}</h3><p class="muted">${ST.counts.posts} Reels read · ${ST.counts.posted} posted by Hooksmith · ${ST.counts.queue} in queue · ${ST.counts.uploads} unused clips</p><div class="row"><button class="b" id="syncBtn">Sync Reels and results</button><button class="g" id="disBtn">Disconnect</button></div>`:
+`<h3>Connect an Instagram account</h3><p class="muted">Needs an Instagram Business or Creator account linked to a Facebook Page.</p><div class="row">${ST.demo_mode?'':'<a href="/auth/login"><button class="b">Connect Instagram</button></a>'}<button class="${ST.demo_mode?'b':'g'}" id="demoBtn">Try with demo data</button></div>${ST.demo_mode?'<p class="muted">Add META_APP_ID and META_APP_SECRET in .env to connect a real account.</p>':''}`;
+const s=ST.settings;for(const k in s){const e=$("#s_"+k);if(e&&document.activeElement!==e)e.value=s[k]}
+if($("#syncBtn"))$("#syncBtn").onclick=e=>act(e.target,async()=>{const r=await api("/api/sync",{method:"POST"});toast("Synced "+r.synced+" Reels");loadStatus()});
+if($("#disBtn"))$("#disBtn").onclick=async()=>{await api("/api/disconnect",{method:"POST"});loadStatus()};
+if($("#demoBtn"))$("#demoBtn").onclick=async()=>{await api("/api/demo/connect",{method:"POST"});loadStatus()}}
+$("#saveS").onclick=e=>act(e.target,async()=>{const b={};["business","niche","posts_per_day","post_time","timezone","auto_approve"].forEach(k=>b[k]=$("#s_"+k).value);await api("/api/settings",{method:"POST",body:b});toast("Saved");loadStatus()});
+const list=a=>(a||[]).map(x=>`<li>${esc(typeof x==="string"?x:(x.pattern||x.type||"")+(x.evidence?": "+x.evidence:x.why?": "+x.why:""))}</li>`).join("");
+async function loadPB(){const p=await api("/api/playbook");if(!p.summary){$("#pbBox").innerHTML='<div class="card muted">No playbook yet. Connect an account, sync, then study it.</div>';return}
+const st=p.stats||{};$("#pbBox").innerHTML=`<div class="card"><h3>Summary <span class="tag">${esc(p.confidence||"")} confidence</span></h3><p>${esc(p.summary)}</p><p class="muted">${esc(p.confidence_reason||"")}</p></div>
+<div class="grid"><div class="card"><h3>What works</h3><ul>${list(p.winning_patterns)}</ul></div><div class="card"><h3>What does not</h3><ul>${list(p.losing_patterns)||'<li class="muted">None found</li>'}</ul></div>
+<div class="card"><h3>Hook types, best first</h3><ul>${list(p.hook_types_ranked)}</ul></div><div class="card"><h3>Rules for the next 30 days</h3><ul>${list(p.rules)}</ul></div>
+<div class="card"><h3>Best times</h3><ul>${list(p.best_posting_times)}</ul><p class="muted">Median views ${Math.round(st.median_views||0).toLocaleString()} over ${st.n_reels||0} Reels</p></div></div>`}
+$("#studyBtn").onclick=e=>act(e.target,async()=>{await api("/api/study",{method:"POST"});loadPB();toast("Playbook updated")});
+async function loadIdeas(){const r=await api("/api/ideas");$("#ideaGrid").innerHTML=r.length?r.map(i=>`<div class="card"><div class="row"><span class="tag">${esc(i.hook_type)}</span><span class="muted">${esc(i.confidence||"")} confidence</span></div><h3 style="margin-top:6px">${esc(i.title)}</h3><div class="hook">${esc(i.hook_text)}</div><p class="muted"><b>First 3s:</b> ${esc(i.first_3s_visual)}</p><ul>${(i.script_beats||[]).map(b=>`<li>${esc(b)}</li>`).join("")}</ul><p class="muted"><b>Why:</b> ${esc(i.why)}</p><p class="muted"><b>Film:</b> ${esc(i.clip_needed||"")}</p>${i.status==="queued"?'<span class="ok">In queue</span>':`<button class="b" data-q="${i.id}">Add to queue</button>`}</div>`).join(""):'<div class="card muted">No ideas yet.</div>'}
+$("#ideaGrid").onclick=async e=>{if(e.target.dataset.q){await api("/api/queue",{method:"POST",body:{idea_id:+e.target.dataset.q}});toast("Added. Attach a clip in Studio.");loadIdeas()}};
+$("#genBtn").onclick=e=>act(e.target,async()=>{await api("/api/ideas/generate",{method:"POST",body:{n:7}});loadIdeas()});
+let UP=[];async function loadUp(){UP=await api("/api/uploads");$("#upList").innerHTML=UP.length?UP.map(u=>`#${u.id} ${esc(u.filename)} (${u.kind}${u.used?", used":""})${u.note?" - "+esc(u.note):""}`).join("<br>"):"No uploads yet."}
+$("#upBtn").onclick=e=>act(e.target,async()=>{const f=$("#file").files[0];if(!f)throw new Error("Choose a file first");const fd=new FormData();fd.append("file",f);fd.append("note",$("#note").value);await api("/api/uploads",{method:"POST",body:fd});$("#file").value="";$("#note").value="";loadUp();toast("Uploaded")});
+async function loadQ(){await loadUp();const q=await api("/api/queue");const vids=UP.filter(u=>u.kind==="video"),auds=UP.filter(u=>u.kind==="audio");
+$("#queue").innerHTML=q.length?q.map(i=>`<div class="card" data-id="${i.id}"><div class="row"><span class="tag">${esc(i.status)}</span><span class="muted">${esc(i.hook_type||"")}</span>${i.error?`<span class="err">${esc(i.error)}</span>`:""}</div>
+<label>Hook text (shown first 3 seconds)</label><input class="f_hook" value="${esc(i.hook_text)}"><label>Caption</label><textarea class="f_cap" rows="3">${esc(i.caption)}</textarea>
+<div class="row"><div style="flex:1;min-width:180px"><label>Clip</label><select class="f_clip"><option value="">Choose clip</option>${vids.map(u=>`<option value="${u.id}" ${u.id===i.upload_id?"selected":""}>#${u.id} ${esc(u.filename)}</option>`).join("")}</select></div>
+<div style="flex:1;min-width:180px"><label>Music (optional)</label><select class="f_aud"><option value="">No music</option>${auds.map(u=>`<option value="${u.id}" ${u.id===i.audio_id?"selected":""}>#${u.id} ${esc(u.filename)}</option>`).join("")}</select></div></div>
+${i.output_path?`<video controls src="/api/queue/${i.id}/video?${Date.now()}"></video>`:""}
+${i.status==="posted"?`<p class="ok">Posted. Media id ${esc(i.media_id)}</p>`:`<div class="row" style="margin-top:10px"><button class="g" data-a="save">Save</button><button class="g" data-a="render">Preview Reel</button><button class="g" data-a="approve">Approve for daily post</button><button class="b" data-a="post">Post now</button></div>`}</div>`).join(""):'<div class="card muted">Queue is empty. Add an idea from the Ideas tab.</div>'}
+$("#queue").onclick=e=>{const a=e.target.dataset.a;if(!a)return;const c=e.target.closest(".card"),id=c.dataset.id;
+const body={hook_text:c.querySelector(".f_hook").value,caption:c.querySelector(".f_cap").value,upload_id:+c.querySelector(".f_clip").value||null,audio_id:+c.querySelector(".f_aud").value||null};
+act(e.target,async()=>{await api("/api/queue/"+id,{method:"PATCH",body:a==="approve"?{...body,status:"approved"}:body});
+if(a==="render"){await api(`/api/queue/${id}/render`,{method:"POST"});toast("Preview ready")}
+if(a==="post"){if(!confirm("Post this Reel to Instagram now?"))return;const r=await api(`/api/queue/${id}/post`,{method:"POST"});toast("Posted: "+r.media_id)}
+if(a==="approve")toast("Approved. It posts at the daily time.");if(a==="save")toast("Saved");loadQ();loadStatus()})};
+loadStatus().then(()=>show(location.hash.slice(1)||"account"));
+</script></body></html>

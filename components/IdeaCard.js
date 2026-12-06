@@ -1,0 +1,81 @@
+"use client";
+import { useState, useRef, useEffect } from "react";
+import { motion } from "framer-motion";
+import Ring from "./Ring";
+import Phone from "./Phone";
+import Typed from "./Typed";
+
+async function copy(text, set, label) {
+  try { await navigator.clipboard.writeText(text); set("Copied"); setTimeout(() => set(label), 1400); }
+  catch { set("Copy blocked"); }
+}
+
+export default function IdeaCard({ idea, index, model, canClip }) {
+  const [scene, setScene] = useState(-1);
+  const [clip, setClip] = useState({ state: "idle", url: null, msg: "" });
+  const [cp1, setCp1] = useState("Copy full script");
+  const [cp2, setCp2] = useState("Copy AI video prompt");
+  const poll = useRef(null);
+  useEffect(() => () => clearTimeout(poll.current), []);
+
+  async function makeClip() {
+    setClip({ state: "making", url: null, msg: "Starting..." });
+    try {
+      const r = await fetch("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: idea.videoPrompt, model }) });
+      const j = await r.json();
+      if (j.demo) { setClip({ state: "idle", url: null, msg: j.error }); return; }
+      if (!r.ok || !j.requestId) throw new Error(j.error || "Failed");
+      const tick = async () => {
+        const s = await (await fetch(`/api/clips/status?id=${j.requestId}&model=${j.model}`)).json();
+        if (s.status === "COMPLETED" && s.videoUrl) setClip({ state: "ready", url: s.videoUrl, msg: "" });
+        else if (s.status === "FAILED" || s.error) setClip({ state: "idle", url: null, msg: s.error || "The clip failed." });
+        else { setClip(c => ({ ...c, msg: s.status === "IN_QUEUE" ? "In the queue..." : "Making your clip..." })); poll.current = setTimeout(tick, 4000); }
+      };
+      tick();
+    } catch (e) { setClip({ state: "idle", url: null, msg: e.message }); }
+  }
+
+  const full = `${idea.title} (${idea.hookType}, rated ${idea.rating.total}/10)\nText on screen: ${idea.textHook}\n\n` +
+    idea.scenes.map(s => `${s.t}\n  SAY: ${s.say}\n  SHOW: ${s.show}`).join("\n\n");
+  const top = index < 3;
+  return (
+    <motion.article className={"card" + (top ? " best" : "")}
+      initial={{ opacity: 0, y: 26, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: .5, delay: index * .09, ease: [.2, .8, .2, 1] }} whileHover={{ y: -3 }}>
+      <div className="ctop">
+        <span className="tag">{idea.hookType}</span>
+        {top && <span className="tag hot">Start here</span>}
+        <div className="ring" title="Estimated from rules and a small Library. It is not a view prediction.">
+          <small>rating<br />of 10</small><Ring value={idea.rating.total} />
+        </div>
+      </div>
+      <h3>{idea.title}</h3>
+      <p className="hookline"><Typed text={idea.textHook} start /></p>
+      <div className="body">
+        <div className="scenes">
+          {idea.scenes.map((s, i) => (
+            <div className={"scene" + (scene === i ? " on" : "")} key={i}>
+              <b>{s.t}</b>
+              <p><em>Say</em>{s.say}<br /><em style={{ marginTop: 6 }}>Show</em>{s.show}</p>
+            </div>
+          ))}
+        </div>
+        <div>
+          <Phone scenes={idea.scenes} videoUrl={clip.url} onScene={setScene} />
+        </div>
+      </div>
+      <div className="row">
+        <button className="pbtn go" type="button" disabled={clip.state === "making"} onClick={makeClip}>
+          {clip.state === "making" ? clip.msg : clip.state === "ready" ? "Make another clip" : "Make AI clip"}
+        </button>
+        <button className="pbtn" type="button" onClick={() => copy(full, setCp1, "Copy full script")}>{cp1}</button>
+        <button className="pbtn" type="button" onClick={() => copy(idea.videoPrompt, setCp2, "Copy AI video prompt")}>{cp2}</button>
+      </div>
+      {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
+      <div className="evid"><b>In the Library:</b> {idea.evidence.text}{idea.why ? <><br />Why: {idea.why}</> : null}</div>
+      <details><summary>Why this rating</summary>
+        {idea.rating.parts.map(p => <div key={p.label}>{p.label}: <b>{p.score}/{p.max}</b> - {p.note}</div>)}
+      </details>
+    </motion.article>
+  );
+}
