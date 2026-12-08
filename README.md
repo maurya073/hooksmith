@@ -11,7 +11,7 @@ A hosted studio that writes six Reel scripts for any small business, shows a 25 
 
 ## What is NOT in this version
 - Instagram login, reading your Reels' views, and posting (needs a Meta developer app and Meta App Review for other accounts).
-- Uploading and editing your own MP4 and MP3 (needs a server with FFmpeg, not Vercel).
+- Editing your own MP4 and MP3 (needs a server with FFmpeg, not Vercel). Uploading them works: see "Uploading your MP4 and MP3 files" below.
 - A spending cap. Set a budget limit in your fal.ai account, and keep the password on.
 - A database. Nothing is saved between visits. Add Supabase when you want saved scripts and clips.
 
@@ -50,9 +50,10 @@ Never paste keys into chat or into files in the repository.
 The "Your footage" section lets you drag in MP4 videos and MP3 audio. Files go straight from your browser to private storage (Supabase), so they are not limited by Vercel.
 
 1. Create a free project at supabase.com.
-2. In Project Settings > API, copy the Project URL and the service_role key.
-3. Add them in Vercel (Settings > Environment Variables) as `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Never put the service_role key in the browser or in chat.
-4. Redeploy. The private bucket `hooksmith-media` is created automatically.
+2. Copy the Project URL from Project Settings > Data API, and the service_role key from Project Settings > API Keys > "Legacy API Keys" (or a new Secret key, `sb_secret_...`). Do not use the anon / publishable key.
+3. Add them in Vercel (Settings > Environment Variables) as `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, ticked for Production and Preview. Never put the service_role key in the browser, in a `NEXT_PUBLIC_` variable, or in chat. For your computer, put the same two lines in `.env.local`.
+4. Redeploy (Deployments > the latest one > ... > Redeploy). Vercel only reads new variables on a new deployment. The private bucket `hooksmith-media` is created automatically; to create it by hand instead, run `supabase/setup.sql` in Supabase's SQL Editor.
+5. Keep `HOOKSMITH_PASSWORD` set. Without it anyone with the link can list, play and delete your files.
 
 Notes:
 - The free Supabase plan limits each file (about 50 MB). Check your current limit in Supabase under Storage settings, and set `MAX_UPLOAD_MB` to match.

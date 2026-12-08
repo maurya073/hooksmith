@@ -3,6 +3,9 @@ import fs from "fs";
 import path from "path";
 import { mode, admin, ensureBucket, BUCKET, localDir, validName } from "@/lib/storage";
 
+// Always run on request: never serve a file list or storage status baked in at build time.
+export const dynamic = "force-dynamic";
+
 const kindOf = n => (n.endsWith(".mp3") ? "audio" : "video");
 const label = n => n.replace(/^\d+-/, "").replace(/\.(mp4|mp3)$/, "").replace(/-/g, " ");
 
