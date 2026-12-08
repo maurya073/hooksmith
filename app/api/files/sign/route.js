@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { mode, admin, ensureBucket, BUCKET, MAX_MB, safeName } from "@/lib/storage";
 
+// Always run on request: never serve a file list or storage status baked in at build time.
+export const dynamic = "force-dynamic";
+
 export async function POST(req) {
   const b = await req.json().catch(() => ({}));
   const s = safeName(String(b.name || ""));

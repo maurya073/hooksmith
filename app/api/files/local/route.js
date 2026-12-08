@@ -3,6 +3,9 @@ import fs from "fs";
 import path from "path";
 import { mode, localDir, validName, MAX_MB, ALLOWED } from "@/lib/storage";
 
+// Always run on request: never serve a file list or storage status baked in at build time.
+export const dynamic = "force-dynamic";
+
 // Dev-only storage on your own computer. Disabled in production.
 export async function PUT(req) {
   if (mode() !== "local") return NextResponse.json({ error: "Local storage is off." }, { status: 404 });
