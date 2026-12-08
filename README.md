@@ -59,3 +59,4 @@ Notes:
 - The free Supabase plan limits each file (about 50 MB). Check your current limit in Supabase under Storage settings, and set `MAX_UPLOAD_MB` to match.
 - Without Supabase keys, `npm run dev` saves files in a local `uploads` folder for testing. Production shows a setup message instead.
 - Tested locally (upload, list, play, delete, size and type checks). The Supabase path has not been tested against a real project yet.
+
