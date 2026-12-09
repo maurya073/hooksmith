@@ -5,6 +5,11 @@ import { label } from "@/lib/recipe";
 
 const VIDEO_CHIPS = [
   "Edit it like a pro",
+  "Start with the best moment",
+  "Add sound effects",
+  "Smooth camera moves and transitions",
+  "Add stock B-roll",
+  "Add a Follow for more end card",
   "Cut the pauses and the ums",
   "Add bold yellow captions",
   "Punch-in zooms",
@@ -44,6 +49,15 @@ async function makeVoice({ script, voice }) {
   return (voiceCache[k] = URL.createObjectURL(await r.blob()));
 }
 
+const brollCache = {};
+async function fetchBroll(query, orientation) {
+  const k = orientation + "|" + query;
+  if (brollCache[k]) return brollCache[k];
+  const r = await fetch("/api/edits/broll", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, orientation }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "No stock clip."); }
+  return (brollCache[k] = URL.createObjectURL(await r.blob()));
+}
+
 export default function EditPanel({ file, files, ideas, upload, onSaved, onClose }) {
   const isAudio = file.kind === "audio";
   const [prompt, setPrompt] = useState("");
@@ -55,6 +69,9 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
   const [step, setStep] = useState({ text: "", p: 0 });
   const [result, setResult] = useState(null);
   const [compare, setCompare] = useState(false);
+  const [multi, setMulti] = useState(false);        // make 3 versions in different styles
+  const [results, setResults] = useState([]);       // all versions made
+  const [pick, setPick] = useState(0);
   const [msg, setMsg] = useState("");
   const box = useRef(null);
   const music = files.filter(f => f.kind === "audio" && f.name !== file.name);
@@ -63,7 +80,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
   const chips = isAudio ? AUDIO_CHIPS : VIDEO_CHIPS;
 
   useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [file.name]);
-  useEffect(() => () => { if (result?.url) URL.revokeObjectURL(result.url); }, [result]);
+
 
   async function getFacts() {
     if (factsCache[file.name]) return factsCache[file.name];
@@ -83,7 +100,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
       const r = await fetch("/api/edits/plan", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt, prev: last, musicFiles: music.map(m => m.name), idea, output,
+          prompt, prev: last, musicFiles: music.map(m => m.name), idea, output, versions: multi && !isAudio,
           facts: { duration: facts.duration, w: facts.w, h: facts.h, hasVideo: facts.hasVideo, hasAudio: facts.hasAudio, quietSeconds: facts.quietSeconds, words: facts.words, ...(facts.seen ? { seen: facts.seen } : { frames: facts.frames }) },
         }),
       });
@@ -103,23 +120,39 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
     } catch (e) { console.error(e); setMsg(e.message); setPhase(last ? "done" : "idle"); }
   }
 
+  async function renderOne(r, label) {
+    const { renderEdit } = await import("@/lib/editor");
+    const m = r.music ? music.find(x => x.name === r.music.file) : null;
+    let voiceUrl = null;
+    if (r.voiceover) { setStep({ text: "Recording the new voiceover", p: 0 }); voiceUrl = await makeVoice(r.voiceover); }
+    const broll = [], missed = [];
+    if (r.broll.length && plan.facts.hasVideo) {
+      const orientation = r.aspect === "9:16" || (r.aspect === "original" && plan.facts.h > plan.facts.w) ? "portrait" : r.aspect === "1:1" ? "square" : "landscape";
+      for (const b of r.broll) {
+        setStep({ text: `Finding stock footage of “${b.query}”`, p: 0 });
+        try { broll.push({ ...b, url: await fetchBroll(b.query, orientation) }); } catch (e) { missed.push(e.message); }
+      }
+    }
+    const out = await renderEdit({
+      srcUrl: file.url, facts: plan.facts, recipe: r, musicUrl: m?.url || null, voiceUrl, broll, transcribe,
+      onStep: (text, p) => setStep({ text: label ? `${label}: ${text}` : text, p }),
+    });
+    return { ...out, report: [...out.report, ...missed], recipe: r, name: label, url: URL.createObjectURL(out.blob) };
+  }
+
   async function render() {
     setPhase("rendering"); setMsg(""); setCompare(false); setStep({ text: "Starting", p: 0 });
     try {
-      const { renderEdit } = await import("@/lib/editor");
-      const r = plan.recipe;
-      const m = r.music ? music.find(x => x.name === r.music.file) : null;
-      let voiceUrl = null;
-      if (r.voiceover) { setStep({ text: "Recording the new voiceover", p: 0 }); voiceUrl = await makeVoice(r.voiceover); }
-      const out = await renderEdit({
-        srcUrl: file.url, facts: plan.facts, recipe: r, musicUrl: m?.url || null, voiceUrl, transcribe,
-        onStep: (text, p) => setStep({ text, p }),
-      });
-      if (result?.url) URL.revokeObjectURL(result.url);
-      setResult({ ...out, url: URL.createObjectURL(out.blob) });
-      setLast(r); setPrompt(""); setPhase("done");
+      const list = plan.versions?.length ? plan.versions : [{ recipe: plan.recipe, name: null }];
+      const made = [];
+      for (const v of list) made.push(await renderOne(v.recipe, v.name));
+      results.forEach(x => URL.revokeObjectURL(x.url));
+      setResults(made); setPick(0); setResult(made[0]);
+      setLast(made[0].recipe); setPrompt(""); setPhase("done");
     } catch (e) { console.error(e); setMsg(e.message || "The edit failed."); setPhase("planned"); }
   }
+
+  function choose(i) { setPick(i); setResult(results[i]); setLast(results[i].recipe); setPhase("done"); }
 
   async function save() {
     setPhase("saving"); setMsg("");
@@ -162,6 +195,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
               {ideas.map(i => <option key={i.id} value={i.id}>{i.title}{i.textHook ? ` — “${i.textHook}”` : ""}</option>)}
             </select>
           ) : <span className="hint">Tip: write ideas in the Studio above, then pick one here to use its hook text.</span>}
+          {!isAudio && <label className="hint emulti"><input type="checkbox" checked={multi} disabled={busy} onChange={e => setMulti(e.target.checked)} /> Make 3 versions to choose from</label>}
           <button className="pbtn go" disabled={busy}>{phase === "reading" ? "Listening..." : phase === "planning" ? "Planning..." : last ? "Plan the change" : "Plan my edit"}</button>
         </div>
         {!music.length && <p className="hint">Want music? Upload an MP3 above and it will show up as an option.</p>}
@@ -177,6 +211,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
             <b>Here&apos;s what I&apos;ll do</b>
             {plan.summary && <p className="esum">{plan.summary}</p>}
             <ul>{plan.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            {plan.versions?.length > 0 && <p className="hint">You will get 3 versions of this edit: {plan.versions.map(v => v.name).join(", ")}. Making them takes about 3 times as long.</p>}
             {plan.notes?.length > 0 && <ul className="enotes">{plan.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
             {phase === "planned" && <div className="row"><button type="button" className="pbtn go" onClick={render}>Looks good, edit it</button><span className="hint">Usually under a minute on a laptop. Keep this tab open.</span></div>}
           </motion.div>
@@ -191,6 +226,12 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
       )}
 
       {result && (phase === "done" || phase === "saving" || phase === "saved") && (
+        <>
+        {results.length > 1 && (
+          <div className="seg evers" role="tablist" aria-label="Versions">
+            {results.map((x, i) => <button key={i} type="button" className={pick === i ? "on" : ""} onClick={() => choose(i)} disabled={phase === "saving"}>{x.name}</button>)}
+          </div>
+        )}
         <div className={`eresult${compare ? " cmp" : ""}`}>
           <div className="eviews">
             {compare && (
@@ -202,7 +243,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
             <figure>
               {compare && <figcaption>After</figcaption>}
               {result.kind === "audio" ? <audio src={result.url} controls />
-                : <video src={result.url + "#t=0.1"} preload="metadata" controls playsInline style={{ aspectRatio: `${result.size[0]} / ${result.size[1]}` }} />}
+                : <video key={result.url} src={result.url + "#t=0.1"} preload="metadata" controls playsInline style={{ aspectRatio: `${result.size[0]} / ${result.size[1]}` }} />}
             </figure>
           </div>
           <div className="einfo">
@@ -217,9 +258,11 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
               <button type="button" className="pbtn" onClick={() => setCompare(c => !c)}>{compare ? "Hide the original" : "Compare with the original"}</button>
               <button type="button" className="pbtn" onClick={save} disabled={phase !== "done"}>{phase === "saving" ? "Saving..." : phase === "saved" ? "Saved to your footage" : "Save to my footage"}</button>
             </div>
-            <span className="hint">Not quite right? Type a change above, like “bigger captions”, “cooler colours” or “change the music”.</span>
+            <span className="hint">Not quite right? Type a change above, like “bigger captions”, “cooler colours” or “change the music”.{results.length > 1 ? " Changes apply to the version you picked." : ""}</span>
+            {result.report.some(x => /Pexels/.test(x)) && <span className="hint">Stock footage: <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Pexels</a>.</span>}
           </div>
         </div>
+        </>
       )}
       {msg && <div className="err">{msg}</div>}
     </motion.div>

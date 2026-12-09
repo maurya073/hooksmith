@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
-import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS } from "@/lib/recipe";
+import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS, CAMERA, TRANSITIONS, STYLES } from "@/lib/recipe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -73,13 +73,20 @@ export async function POST(req) {
   const output = b.output === "audio" ? "audio" : "video";
   const idea = b.idea && typeof b.idea === "object" ? { title: String(b.idea.title || "").slice(0, 120), textHook: String(b.idea.textHook || "").slice(0, 120) } : null;
   const seen = facts ? facts.seen || (await look(facts.frames).catch(() => null)) : null;
+  const brollOn = !!process.env.PEXELS_API_KEY;
   const finish = (r, notes, extra = {}) => {
     if (facts && !facts.hasVideo) r = sanitize({ ...r, output }, musicFiles);
+    if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PEXELS_API_KEY in the settings (pexels.com/api)."]; }
     // New captions on top of old burned-in ones look broken: blur the old ones.
     if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
       r = sanitize({ ...r, hideOldText: seen.oldText }, musicFiles);
     }
-    return NextResponse.json({ seen, recipe: r, steps: describe(r, facts), notes: [...notes, ...factNotes(r, facts)], captions: !!process.env.GROQ_API_KEY, voice: process.env.GEMINI_API_KEY ? true : false, ...extra });
+    // "Make 3 versions": the same edit in three styles.
+    const versions = b.versions && (!facts || facts.hasVideo) ? Object.entries(STYLES).map(([key, st]) => {
+      const rv = sanitize(st.apply(r), musicFiles);
+      return { key, name: st.name, recipe: rv, steps: describe(rv, facts) };
+    }) : null;
+    return NextResponse.json({ seen, versions, recipe: r, steps: describe(r, facts), notes: [...notes, ...factNotes(r, facts)], captions: !!process.env.GROQ_API_KEY, voice: process.env.GEMINI_API_KEY ? true : false, ...extra });
   };
 
   if (!hasKey(provider())) {
@@ -99,7 +106,15 @@ export async function POST(req) {
     speed: "0.5-2 (1 = normal)",
     aspect: '"9:16" | "1:1" | "original"',
     fit: '"crop" (fill the frame) | "blur" (whole picture on a blurred background)',
-    zoom: '"none" | "punch" (punch-in zooms on new sentences, like talking-head Reels)',
+    zoom: `camera moves on new sentences: ${Object.entries(CAMERA).map(([k, v]) => `"${k}" (${v})`).join(" | ")}`,
+    shake: "true/false: a quick camera shake on the key words",
+    transition: `between sections (cold open, big cuts, B-roll): ${Object.entries(TRANSITIONS).map(([k, v]) => `"${k}" (${v})`).join(" | ")}`,
+    sfx: "true/false: sound effects (whoosh on cuts and zooms, pop on key words, bass hit on the hook)",
+    emphasis: "[up to 8 single words from the transcript or voiceover that matter most: numbers, prices, promises, punchlines]; captions make them bigger and in another colour",
+    coldOpen: "{start, end} 2-6 seconds of the ORIGINAL clip with the most gripping line, shown first as a teaser before the video plays from the start; or null. Only use a moment from the middle or end",
+    ...(brollOn ? { broll: "[{query: 1-3 English words for a free stock video (concrete things: \"coffee pouring\", \"city traffic\"), at: second of the ORIGINAL clip where the line about it is said, seconds: 1.5-4}] up to 4: stock footage shown full-screen while the voice keeps playing" } : {}),
+    endCard: '{text: at most 40 characters, e.g. "Follow for more"} shown at the end, or null',
+    progressBar: "true/false: a thin progress bar along the top",
     look: `colour look: ${Object.keys(LOOKS).map(s => `"${s}"`).join(" | ")}`,
     hideOldText: `${Object.keys(HIDE_BANDS).map(s => `"${s}"`).join(" | ")}: blur a band where text is already burned into the video (most videos with old captions: "lower")`,
     captions: `{on, style: ${Object.keys(CAPTION_STYLES).map(s => `"${s}"`).join(" | ")}, position: "bottom" | "middle", size: "small" | "medium" | "large", color: ${Object.keys(COLORS).map(s => `"${s}"`).join(" | ")}}`,
@@ -124,12 +139,12 @@ Request: """${prompt}"""
 
 How to edit well:
 - Do what the request says, fully. Read the transcript and use it: pick cuts by meaning, write hooks from the strongest line, keep the story making sense.
-- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro") mean a complete edit: removePauses, cutFillers, cuts for weak or repeated parts, zoom "punch", bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line. Keep the current music choice.
+- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro", "like a human editor") mean a complete, polished edit like a top human editor: removePauses, cutFillers, cuts for weak or repeated parts, a coldOpen if a later line is clearly the most gripping, zoom "mixed" with shake, transition "whip", sfx, 3-6 emphasis words, bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line, endCard "Follow for more"${brollOn ? ", and 1-3 broll clips where the speaker mentions concrete things" : ""}. Keep the current music choice.
 - "Change the words", "new script", "say something else", "voiceover" means voiceover: use the creator's exact words if quoted. Otherwise WRITE NEW WORDS in the tone they ask for (funny, dramatic, salesy...): a fresh script that matches what is shown, never a copy of the transcript. Start with a strong hook line. Do not set removePauses or cutFillers with a voiceover (the old speech is replaced). Aim for about ${facts?.duration ? Math.round(facts.duration * 2.5) : 60} words so it fits the clip. Turn captions on. If the video already shows old captions, set hideOldText.
 - Only add music when the creator asks for music (uploaded MP3s may be voice recordings, not songs). Never add music on your own, especially with a voiceover.
 - "Change the music" means a different file from the list than the current one.
 - "Captions"/"subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16".
-- Things you cannot do (replacing the person or their face, changing the background scene, generating new footage, transitions, stickers, B-roll): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
+- Things you cannot do (replacing the person or their face, changing the background scene, generating new footage, stickers, emoji${brollOn ? "" : ", B-roll"}): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
 - "summary": one friendly sentence telling the creator what this edit will do to their clip.
 Return ONLY JSON: {"recipe": {...all fields...}, "summary": "...", "unsupported": [strings]}`;
   try {

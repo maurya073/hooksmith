@@ -74,6 +74,8 @@ What it can do:
 - Picture: vertical 9:16 or square (crop or blurred background), punch-in zooms on new sentences, colour looks (warm, cool, bright, punchy, cinematic, black and white, vintage, moody), blurring old burned-in captions.
 - Words: captions in 3 styles with colour, size and position; hook text; **a new AI voiceover** (6 free Gemini voices) that replaces the words, with captions that follow it.
 - Sound: music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
+- Editor touches: start with the strongest moment (cold open), camera moves (punch-ins, slow push-ins, shake on key words), whip, flash or zoom transitions, key words highlighted in the captions, sound effects (whoosh, pop, bass hit, made for Hooksmith in `public/sfx`), end card, progress bar, stock B-roll from Pexels, and face tracking when turning a wide video vertical (free in-browser face detector).
+- **Make 3 versions**: the same edit as Calm and clean, Energetic and Playful, to pick from.
 - MP3s: turn them into a captioned vertical video with a sound wave, or get back a cleaned-up MP3.
 
 Not possible for free: replacing the person or their face, changing the scene, generating new footage. The plan says so when asked.
@@ -81,7 +83,8 @@ Not possible for free: replacing the person or their face, changing the scene, g
 How it stays free:
 - The editing runs **inside the browser** with ffmpeg.wasm (FFmpeg compiled for the web). No render server. A 30 to 60 second clip takes well under a minute on a laptop; phones may be slow.
 - `GEMINI_API_KEY` (free, aistudio.google.com/apikey) plans the edit, looks at 3 small stills, and makes the AI voiceover. The AI can only fill in the fields in `lib/recipe.js`; it never writes FFmpeg commands. Without a key, simple keyword rules read the request.
+- `PEXELS_API_KEY` (free, pexels.com/api) finds stock B-roll clips. Optional.
 - `GROQ_API_KEY` (free, console.groq.com/keys) turns speech into words with timings for captions and smart cuts. Only a small audio file is sent, not the video.
 - Data note: free AI tiers may use what you send to improve their models. Demo with your own or sample footage, not private client videos.
 
-Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan`, `transcribe` and `voice`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.
+Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan`, `transcribe`, `voice` and `broll`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.

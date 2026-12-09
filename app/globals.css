@@ -160,3 +160,5 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .pb i.busy{width:35%;animation:pbslide 1.2s ease-in-out infinite}
 @keyframes pbslide{0%{margin-left:-35%}100%{margin-left:100%}}
 @media(max-width:640px){.eresult.cmp{grid-template-columns:minmax(0,1fr)}}
+.emulti{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.evers{margin-top:18px}
