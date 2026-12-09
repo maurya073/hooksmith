@@ -124,8 +124,9 @@ Request: """${prompt}"""
 
 How to edit well:
 - Do what the request says, fully. Read the transcript and use it: pick cuts by meaning, write hooks from the strongest line, keep the story making sense.
-- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro") mean a complete edit: removePauses, cutFillers, cuts for weak or repeated parts, zoom "punch", bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line, and music at 0.15 with duck if a music file exists.
+- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro") mean a complete edit: removePauses, cutFillers, cuts for weak or repeated parts, zoom "punch", bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line. Keep the current music choice.
 - "Change the words", "new script", "say something else", "voiceover" means voiceover: use the creator's exact words if quoted. Otherwise WRITE NEW WORDS in the tone they ask for (funny, dramatic, salesy...): a fresh script that matches what is shown, never a copy of the transcript. Start with a strong hook line. Do not set removePauses or cutFillers with a voiceover (the old speech is replaced). Aim for about ${facts?.duration ? Math.round(facts.duration * 2.5) : 60} words so it fits the clip. Turn captions on. If the video already shows old captions, set hideOldText.
+- Only add music when the creator asks for music (uploaded MP3s may be voice recordings, not songs). Never add music on your own, especially with a voiceover.
 - "Change the music" means a different file from the list than the current one.
 - "Captions"/"subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16".
 - Things you cannot do (replacing the person or their face, changing the background scene, generating new footage, transitions, stickers, B-roll): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
