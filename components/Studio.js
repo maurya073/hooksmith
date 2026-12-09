@@ -98,7 +98,7 @@ export default function Studio({ stats }) {
           </section>
         </div>
 
-        <Footage />
+        <Footage ideas={res?.ideas} />
 
         <section className="sec">
           <h2>What the Hook Library says</h2>

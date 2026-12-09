@@ -8,7 +8,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;min-height:100vh;overflow-x:hidden;
   padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right))}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
 .bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(124,92,255,.18),transparent 60%),var(--bg)}
 .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:float 18s ease-in-out infinite}
@@ -123,3 +123,25 @@ summary{cursor:pointer}
 .fmeta{display:flex;flex-direction:column;min-width:0}
 .fmeta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}
 .fmeta span{color:var(--muted);font-size:12.5px}
+
+.editor{margin-top:18px;scroll-margin-top:20px}
+.ehead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ehead b{display:block;font-family:var(--display);font-size:20px;text-transform:capitalize}
+.ehead span{color:var(--muted);font-size:13.5px}
+.eprompt{width:100%;margin-top:12px;resize:vertical;min-height:80px;line-height:1.45}
+.erow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.esel{flex:1;min-width:220px;max-width:560px}
+.hint{color:var(--muted);font-size:12.5px}
+.eplan{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;overflow:hidden}
+.eplan ul{margin:8px 0 0;padding-left:20px}
+.eplan li{margin:3px 0}
+.enotes{color:#ffd48a;font-size:13px}
+.eprog{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px;align-items:center;margin-top:16px;font-size:13.5px}
+.eresult{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.eresult video{width:100%;max-height:460px;background:#000;border-radius:14px}
+.einfo{display:flex;flex-direction:column;gap:4px}
+.einfo b{font-family:var(--display);font-size:18px}
+.einfo>span:first-of-type{color:var(--muted);font-size:13px}
+a.pbtn{text-decoration:none;color:inherit;display:inline-block}
+.chip:disabled{opacity:.5;cursor:default;transform:none}
+@media(max-width:640px){.eresult{grid-template-columns:minmax(0,1fr)}.eprog{grid-template-columns:minmax(0,1fr)}}

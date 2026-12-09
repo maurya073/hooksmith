@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import EditPanel from "./EditPanel";
 
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB";
 
@@ -23,12 +24,13 @@ function send(file, sign, onProgress) {
   });
 }
 
-export default function Footage() {
+export default function Footage({ ideas }) {
   const [files, setFiles] = useState([]);
   const [storage, setStorage] = useState("");
   const [ups, setUps] = useState([]);
   const [msg, setMsg] = useState("");
   const [drag, setDrag] = useState(false);
+  const [editing, setEditing] = useState(null);
   const input = useRef(null);
 
   const load = useCallback(async () => {
@@ -39,30 +41,35 @@ export default function Footage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // Signs, uploads and reports progress for one file. Used for drops and for saving edits.
+  async function upload(file, onProgress = () => {}) {
+    const r = await fetch("/api/files/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, size: file.size, type: file.type }) });
+    const sign = await r.json();
+    if (!r.ok) throw new Error(sign.error || "Could not start the upload.");
+    await send(file, sign, onProgress);
+    await load();
+  }
+
   async function add(list) {
     setMsg("");
     for (const file of Array.from(list)) {
       const id = Math.random().toString(36).slice(2);
       setUps(u => [...u, { id, name: file.name, p: 0 }]);
       try {
-        const r = await fetch("/api/files/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, size: file.size, type: file.type }) });
-        const sign = await r.json();
-        if (!r.ok) throw new Error(sign.error || "Could not start the upload.");
-        await send(file, sign, p => setUps(u => u.map(x => x.id === id ? { ...x, p } : x)));
-        await load();
+        await upload(file, p => setUps(u => u.map(x => x.id === id ? { ...x, p } : x)));
       } catch (e) { setMsg(e.message); }
       setUps(u => u.filter(x => x.id !== id));
     }
   }
   async function del(name) {
     const r = await fetch("/api/files?name=" + encodeURIComponent(name), { method: "DELETE" });
-    if (r.ok) setFiles(f => f.filter(x => x.name !== name)); else setMsg("Could not delete the file.");
+    if (r.ok) { setFiles(f => f.filter(x => x.name !== name)); if (editing === name) setEditing(null); } else setMsg("Could not delete the file.");
   }
 
   return (
     <section className="sec">
       <h2>Your footage</h2>
-      <p>Upload your own MP4 videos and MP3 audio. They stay private to you. Editing (captions, cuts, music) comes next.</p>
+      <p>Upload your own MP4 videos and MP3 audio. They stay private to you. Press Edit on a video and say how you want it cut: captions, pauses removed, hook text, music, vertical for Reels.</p>
       {storage === "none" && <div className="demo">Storage is not set up yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your hosting settings, then reload.</div>}
       {storage === "local" && <div className="demo">Local test mode: files are saved on this computer only. Add Supabase keys before you put the app online.</div>}
       <div className={"drop" + (drag ? " on" : "")} role="button" tabIndex={0}
@@ -81,13 +88,22 @@ export default function Footage() {
           </motion.div>
         ))}
       </AnimatePresence>
+      <AnimatePresence>
+        {editing && files.find(f => f.name === editing && f.url) && (
+          <EditPanel key={editing} file={files.find(f => f.name === editing)} files={files} ideas={ideas}
+            upload={upload} onSaved={() => {}} onClose={() => setEditing(null)} />
+        )}
+      </AnimatePresence>
       <div className="files">
         <AnimatePresence>
           {files.map((f, i) => (
             <motion.div key={f.name} className="file" layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .95 }} transition={{ delay: i * .04 }}>
               {f.url && (f.kind === "video" ? <video src={f.url} controls preload="metadata" playsInline /> : <audio src={f.url} controls preload="metadata" />)}
               <div className="fmeta"><b title={f.title}>{f.title}</b><span>{f.kind === "video" ? "MP4" : "MP3"} · {mb(f.size)}</span></div>
-              <button className="pbtn" type="button" onClick={() => del(f.name)}>Delete</button>
+              <div className="row" style={{ marginTop: 0 }}>
+                {f.kind === "video" && f.url && <button className="pbtn go" type="button" onClick={() => setEditing(f.name)}>Edit</button>}
+                <button className="pbtn" type="button" onClick={() => del(f.name)}>Delete</button>
+              </div>
             </motion.div>
           ))}
         </AnimatePresence>

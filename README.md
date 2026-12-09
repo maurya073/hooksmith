@@ -11,7 +11,7 @@ A hosted studio that writes six Reel scripts for any small business, shows a 25 
 
 ## What is NOT in this version
 - Instagram login, reading your Reels' views, and posting (needs a Meta developer app and Meta App Review for other accounts).
-- Editing your own MP4 and MP3 (needs a server with FFmpeg, not Vercel). Uploading them works: see "Uploading your MP4 and MP3 files" below.
+- Advanced editing: zooms, transitions, B-roll, removing "um", joining several clips. Version 1 of prompt editing is below.
 - A spending cap. Set a budget limit in your fal.ai account, and keep the password on.
 - A database. Nothing is saved between visits. Add Supabase when you want saved scripts and clips.
 
@@ -60,3 +60,20 @@ Notes:
 - Without Supabase keys, `npm run dev` saves files in a local `uploads` folder for testing. Production shows a setup message instead.
 - Tested locally (upload, list, play, delete, size and type checks). The Supabase path has not been tested against a real project yet.
 
+
+
+## Editing your footage with a prompt (free)
+
+Press **Edit** on any uploaded video, then say what you want, for example:
+*Cut the pauses, add bold yellow captions, show "3 mistakes every café makes" at the start, add my music quietly, keep it under 30 seconds.*
+Hooksmith shows a plain-words plan first; press **Looks good, edit it**. Then play, download or save the result to your footage. Type a follow-up ("make the captions pink", "no music") to change it.
+
+What it can do (version 1): cut pauses, trim, set a maximum length, speed up or slow down, vertical 9:16 or square (crop or blurred background), captions in 3 styles (clean, bold highlight, word pop) with colour, size and position, hook text for the first seconds (or from a Studio idea), music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
+
+How it stays free:
+- The video is edited **inside the browser** with ffmpeg.wasm (FFmpeg compiled for the web). No render server. A 30 to 60 second clip takes well under a minute on a laptop; phones may be slow.
+- The request is turned into an edit "recipe" by your AI key (`GEMINI_API_KEY` is free). The AI can only fill in the fields in `lib/recipe.js`; it never writes FFmpeg commands. Without an AI key, simple keyword rules read the request instead.
+- Captions use Groq's free Whisper: add `GROQ_API_KEY` (console.groq.com, no card). Only a small audio file of the clip is sent, not the video. Without the key, captions are switched off and the plan says so.
+- Data note: free AI tiers may use what you send to improve their models. Demo with your own or sample footage, not private client videos.
+
+Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan` and `app/api/edits/transcribe`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.
