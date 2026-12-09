@@ -1,0 +1,54 @@
+"use client";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+
+const NOTE = {
+  connected: ["ok", "Instagram connected."],
+  denied: ["err", "You cancelled the Instagram login."],
+  failed: ["err", "Instagram could not connect. Check the app ID, secret and redirect address, then try again."],
+  notconfigured: ["err", "Instagram is not set up on this site yet."],
+};
+
+export default function InstagramPanel() {
+  const [s, setS] = useState(null);
+  const [note, setNote] = useState(null);
+
+  async function load() {
+    try { setS(await (await fetch("/api/instagram/status")).json()); } catch { setS({ configured: false, connected: false }); }
+  }
+  useEffect(() => {
+    load();
+    const q = new URLSearchParams(window.location.search).get("ig");
+    if (q && NOTE[q]) { setNote(NOTE[q]); window.history.replaceState({}, "", window.location.pathname); }
+  }, []);
+
+  async function disconnect() {
+    await fetch("/api/instagram/status", { method: "DELETE" });
+    setNote(null); load();
+  }
+
+  return (
+    <section className="sec">
+      <h2>Your Instagram</h2>
+      <p>Connect a professional (Business or Creator) Instagram account. This is the first step toward scheduled posting.</p>
+      {note && <div className={note[0] === "ok" ? "demo" : "err"}>{note[1]}</div>}
+      {s && (
+        <motion.div className="file" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 460 }}>
+          {s.connected ? (
+            <>
+              <div className="fmeta"><b style={{ textTransform: "none" }}>@{s.username}</b><span>{String(s.type || "").replace("_", " ").toLowerCase()} account · connected until {new Date(s.expires).toLocaleDateString()}</span></div>
+              <button className="pbtn" type="button" onClick={disconnect}>Disconnect</button>
+            </>
+          ) : s.configured ? (
+            <>
+              <div className="fmeta"><b>No account connected</b><span>You will sign in on Instagram and approve Hooksmith.</span></div>
+              <a className="pbtn" href="/api/instagram/login" style={{ textAlign: "center", textDecoration: "none" }}>Connect Instagram</a>
+            </>
+          ) : (
+            <div className="fmeta"><b>Not set up yet</b><span>Add IG_APP_ID and IG_APP_SECRET in your hosting settings (see the README), then reload.</span></div>
+          )}
+        </motion.div>
+      )}
+    </section>
+  );
+}

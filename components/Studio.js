@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import IdeaCard from "./IdeaCard";
 import Bars from "./Bars";
 import Footage from "./Footage";
+import InstagramPanel from "./InstagramPanel";
 
-const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool","Content creator"];
+const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool"];
 const GOALS = [["bookings","Bookings"],["walk-ins","Walk-ins"],["sales","Sales"],["followers","Followers"]];
 const CAMS = [["owner","Owner"],["staff","Staff"],["none","Nobody (hands/product)"]];
 const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
@@ -97,6 +98,8 @@ export default function Studio({ stats }) {
             </AnimatePresence>
           </section>
         </div>
+
+        <InstagramPanel />
 
         <Footage />
 
