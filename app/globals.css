@@ -145,3 +145,18 @@ summary{cursor:pointer}
 a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .chip:disabled{opacity:.5;cursor:default;transform:none}
 @media(max-width:640px){.eresult{grid-template-columns:minmax(0,1fr)}.eprog{grid-template-columns:minmax(0,1fr)}}
+.eresult.cmp{grid-template-columns:minmax(0,520px) minmax(0,1fr)}
+.eviews{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.eviews figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.eviews figcaption{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.eviews audio,.eresult audio{width:100%}
+.echanged{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.echanged b{font-size:14px;font-family:inherit}
+.echanged ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.esum{margin:6px 0 0;color:var(--muted)}
+.seg{display:inline-flex;gap:4px;padding:4px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px}
+.seg button{border:0;background:none;color:inherit;font:inherit;padding:6px 12px;border-radius:9px;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.12)}
+.pb i.busy{width:35%;animation:pbslide 1.2s ease-in-out infinite}
+@keyframes pbslide{0%{margin-left:-35%}100%{margin-left:100%}}
+@media(max-width:640px){.eresult.cmp{grid-template-columns:minmax(0,1fr)}}

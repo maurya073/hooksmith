@@ -64,16 +64,24 @@ Notes:
 
 ## Editing your footage with a prompt (free)
 
-Press **Edit** on any uploaded video, then say what you want, for example:
-*Cut the pauses, add bold yellow captions, show "3 mistakes every café makes" at the start, add my music quietly, keep it under 30 seconds.*
-Hooksmith shows a plain-words plan first; press **Looks good, edit it**. Then play, download or save the result to your footage. Type a follow-up ("make the captions pink", "no music") to change it.
+Press **Edit** on any uploaded video or MP3 and say what you want, like you would tell an editor:
+*Edit it like a pro*, or *cut the boring bits, punchy colours, zooms, bold pink captions*, or *change the words: a funny voiceover by a woman about this kitchen hack*.
 
-What it can do (version 1): cut pauses, trim, set a maximum length, speed up or slow down, vertical 9:16 or square (crop or blurred background), captions in 3 styles (clean, bold highlight, word pop) with colour, size and position, hook text for the first seconds (or from a Studio idea), music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
+First Hooksmith **listens to the clip** (what is said and when) and **looks at it** (for example text already burned in). Then it shows a plain-words plan. Press **Looks good, edit it**; afterwards you get a **What changed** list, a **Compare with the original** view, Download and Save. Type a follow-up ("cooler colours", "change the music") to adjust it.
+
+What it can do:
+- Cuts: pauses (from silence and from gaps between spoken words, so it works with music underneath), "um/uh" and stutters, and parts the AI picks from the transcript (bad takes, repeats, rambling). Trim, maximum length, speed.
+- Picture: vertical 9:16 or square (crop or blurred background), punch-in zooms on new sentences, colour looks (warm, cool, bright, punchy, cinematic, black and white, vintage, moody), blurring old burned-in captions.
+- Words: captions in 3 styles with colour, size and position; hook text; **a new AI voiceover** (6 free Gemini voices) that replaces the words, with captions that follow it.
+- Sound: music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
+- MP3s: turn them into a captioned vertical video with a sound wave, or get back a cleaned-up MP3.
+
+Not possible for free: replacing the person or their face, changing the scene, generating new footage. The plan says so when asked.
 
 How it stays free:
-- The video is edited **inside the browser** with ffmpeg.wasm (FFmpeg compiled for the web). No render server. A 30 to 60 second clip takes well under a minute on a laptop; phones may be slow.
-- The request is turned into an edit "recipe" by your AI key (`GEMINI_API_KEY` is free). The AI can only fill in the fields in `lib/recipe.js`; it never writes FFmpeg commands. Without an AI key, simple keyword rules read the request instead.
-- Captions use Groq's free Whisper: add `GROQ_API_KEY` (console.groq.com, no card). Only a small audio file of the clip is sent, not the video. Without the key, captions are switched off and the plan says so.
+- The editing runs **inside the browser** with ffmpeg.wasm (FFmpeg compiled for the web). No render server. A 30 to 60 second clip takes well under a minute on a laptop; phones may be slow.
+- `GEMINI_API_KEY` (free, aistudio.google.com/apikey) plans the edit, looks at 3 small stills, and makes the AI voiceover. The AI can only fill in the fields in `lib/recipe.js`; it never writes FFmpeg commands. Without a key, simple keyword rules read the request.
+- `GROQ_API_KEY` (free, console.groq.com/keys) turns speech into words with timings for captions and smart cuts. Only a small audio file is sent, not the video.
 - Data note: free AI tiers may use what you send to improve their models. Demo with your own or sample footage, not private client videos.
 
-Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan` and `app/api/edits/transcribe`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.
+Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan`, `transcribe` and `voice`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.

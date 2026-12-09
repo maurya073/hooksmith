@@ -69,7 +69,7 @@ export default function Footage({ ideas }) {
   return (
     <section className="sec">
       <h2>Your footage</h2>
-      <p>Upload your own MP4 videos and MP3 audio. They stay private to you. Press Edit on a video and say how you want it cut: captions, pauses removed, hook text, music, vertical for Reels.</p>
+      <p>Upload your own MP4 videos and MP3 audio. They stay private to you. Press Edit and say how you want it edited, like you would tell an editor: cut the boring bits, captions, zooms, colour, new words with an AI voice, music. MP3s can become captioned videos.</p>
       {storage === "none" && <div className="demo">Storage is not set up yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your hosting settings, then reload.</div>}
       {storage === "local" && <div className="demo">Local test mode: files are saved on this computer only. Add Supabase keys before you put the app online.</div>}
       <div className={"drop" + (drag ? " on" : "")} role="button" tabIndex={0}
@@ -101,7 +101,7 @@ export default function Footage({ ideas }) {
               {f.url && (f.kind === "video" ? <video src={f.url} controls preload="metadata" playsInline /> : <audio src={f.url} controls preload="metadata" />)}
               <div className="fmeta"><b title={f.title}>{f.title}</b><span>{f.kind === "video" ? "MP4" : "MP3"} · {mb(f.size)}</span></div>
               <div className="row" style={{ marginTop: 0 }}>
-                {f.kind === "video" && f.url && <button className="pbtn go" type="button" onClick={() => setEditing(f.name)}>Edit</button>}
+                {f.url && <button className="pbtn go" type="button" onClick={() => setEditing(f.name)}>Edit</button>}
                 <button className="pbtn" type="button" onClick={() => del(f.name)}>Delete</button>
               </div>
             </motion.div>

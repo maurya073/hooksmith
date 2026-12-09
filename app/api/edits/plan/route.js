@@ -1,58 +1,146 @@
 import { NextResponse } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
-import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES } from "@/lib/recipe";
+import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS } from "@/lib/recipe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+// Groups word timings into timed lines, so the AI can see what is said and when.
+function transcriptLines(words) {
+  const out = []; let cur = [];
+  for (const w of words) {
+    cur.push(w);
+    if (/[.!?]$/.test(w.w) || cur.length >= 14) { out.push(cur); cur = []; }
+  }
+  if (cur.length) out.push(cur);
+  return out.map(g => `[${g[0].s.toFixed(1)}-${g[g.length - 1].e.toFixed(1)}] ${g.map(x => x.w).join(" ")}`).join("\n").slice(0, 6000);
+}
+
+function readFacts(f) {
+  if (!f || typeof f !== "object") return null;
+  const words = (Array.isArray(f.words) ? f.words : []).slice(0, 2500)
+    .map(w => ({ w: String(w.w || "").slice(0, 40), s: Number(w.s) || 0, e: Number(w.e) || 0 }));
+  return {
+    duration: Number(f.duration) || 0, w: Number(f.w) || 0, h: Number(f.h) || 0,
+    hasVideo: !!f.hasVideo, hasAudio: !!f.hasAudio, quietSeconds: Number(f.quietSeconds) || 0, words,
+    frames: (Array.isArray(f.frames) ? f.frames : []).filter(x => typeof x === "string" && x.length < 200000).slice(0, 3),
+    seen: f.seen && typeof f.seen === "object" ? { oldText: ["none", "lower", "middle", "upper"].includes(f.seen.oldText) ? f.seen.oldText : "none", scene: String(f.seen.scene || "").slice(0, 300) } : null,
+  };
+}
+
+// Free Gemini vision: looks at 3 stills for text already burned into the video, and what is shown.
+async function look(frames) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || !frames.length) return null;
+  for (const model of [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest"].filter(Boolean)) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          ...frames.map(data => ({ inlineData: { mimeType: "image/jpeg", data } })),
+          { text: 'These are 3 stills from one video. 1) Is there caption or subtitle text burned into the picture (spoken words shown as text)? If yes, where: "lower" (lower half), "middle" or "upper". Ignore logos and small watermarks. 2) Describe what is shown in at most 15 words. Return ONLY JSON: {"oldText": "none"|"lower"|"middle"|"upper", "scene": "..."}' },
+        ] }],
+        generationConfig: { maxOutputTokens: 300 },
+      }),
+    }).catch(() => null);
+    if (!r?.ok) continue;
+    try {
+      const t = ((await r.json()).candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
+      const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+      return { oldText: ["lower", "middle", "upper"].includes(j.oldText) ? j.oldText : "none", scene: String(j.scene || "").slice(0, 300) };
+    } catch { return null; }
+  }
+  return null;
+}
+
+// Notes about requested steps that will barely change anything on this clip.
+function factNotes(r, facts) {
+  const n = [];
+  if (!facts) return n;
+  if (r.removePauses && facts.hasAudio && facts.quietSeconds < 1 && !facts.words.length) n.push("Heads-up: this clip has almost no silent pauses (there may be music under the talking), so cutting pauses changes little.");
+  return n;
+}
 
 // Turns a plain-words edit request into a recipe from the fixed menu in lib/recipe.js.
 // The AI never writes FFmpeg commands: it can only fill in the recipe's fields.
 export async function POST(req) {
   const b = await req.json().catch(() => ({}));
-  const prompt = String(b.prompt || "").trim().slice(0, 800);
+  const prompt = String(b.prompt || "").trim().slice(0, 1500);
   if (prompt.length < 3) return NextResponse.json({ error: "Tell me what kind of edit you want." }, { status: 400 });
   const musicFiles = (Array.isArray(b.musicFiles) ? b.musicFiles : []).map(String).filter(n => /\.mp3$/.test(n)).slice(0, 30);
   const prev = b.prev ? sanitize(b.prev, musicFiles) : null;
-  const duration = Number(b.duration) || null;
+  const facts = readFacts(b.facts);
+  const output = b.output === "audio" ? "audio" : "video";
   const idea = b.idea && typeof b.idea === "object" ? { title: String(b.idea.title || "").slice(0, 120), textHook: String(b.idea.textHook || "").slice(0, 120) } : null;
+  const seen = facts ? facts.seen || (await look(facts.frames).catch(() => null)) : null;
+  const finish = (r, notes, extra = {}) => {
+    if (facts && !facts.hasVideo) r = sanitize({ ...r, output }, musicFiles);
+    // New captions on top of old burned-in ones look broken: blur the old ones.
+    if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
+      r = sanitize({ ...r, hideOldText: seen.oldText }, musicFiles);
+    }
+    return NextResponse.json({ seen, recipe: r, steps: describe(r, facts), notes: [...notes, ...factNotes(r, facts)], captions: !!process.env.GROQ_API_KEY, voice: process.env.GEMINI_API_KEY ? true : false, ...extra });
+  };
 
   if (!hasKey(provider())) {
     const { recipe, notes } = fromKeywords(prompt, musicFiles, prev);
     let r = recipe;
     if (idea?.textHook && !r.hook && /\b(hook|text|title|headline)\b/i.test(prompt)) r = sanitize({ ...r, hook: { text: idea.textHook, seconds: 3, position: "top" } }, musicFiles);
     if (!r.hook && /\bhook\b/i.test(prompt)) notes.push('For hook text, put the words in quotes, like "3 mistakes every café makes", or pick a script idea.');
-    return NextResponse.json({ recipe: r, steps: describe(r), notes, demo: true, captions: !!process.env.GROQ_API_KEY });
+    return finish(r, notes, { demo: true });
   }
 
   const menu = {
-    trim: "{start: seconds, end: seconds or null} part of the clip to keep",
-    maxLength: "seconds or null: cut the end so the video is no longer than this",
-    removePauses: "true/false: cut silent gaps between sentences",
+    trim: "{start, end (or null)} seconds of the ORIGINAL clip to keep",
+    maxLength: "seconds or null: cut the end so the final video is no longer than this",
+    removePauses: "true/false: jump-cut the silent gaps between sentences",
+    cutFillers: 'true/false: cut "um", "uh" and stuttered repeated words',
+    cuts: "[{start, end, why}] parts of the ORIGINAL clip to remove (bad takes, repeats, rambling, off-topic), using the transcript times. why = 2-6 words",
+    speed: "0.5-2 (1 = normal)",
     aspect: '"9:16" | "1:1" | "original"',
     fit: '"crop" (fill the frame) | "blur" (whole picture on a blurred background)',
-    captions: `{on: true/false, style: ${Object.keys(CAPTION_STYLES).map(s => `"${s}"`).join(" | ")}, position: "bottom" | "middle", size: "small" | "medium" | "large", color: ${Object.keys(COLORS).map(s => `"${s}"`).join(" | ")}}`,
-    hook: '{text: at most 80 characters shown on screen, seconds: 1-10, position: "top" | "middle"} or null',
-    music: `{file: one of ${JSON.stringify(musicFiles)}, volume: 0.05-1 (0.2 is background), duck: true/false (quieter while speaking)} or null`,
+    zoom: '"none" | "punch" (punch-in zooms on new sentences, like talking-head Reels)',
+    look: `colour look: ${Object.keys(LOOKS).map(s => `"${s}"`).join(" | ")}`,
+    hideOldText: `${Object.keys(HIDE_BANDS).map(s => `"${s}"`).join(" | ")}: blur a band where text is already burned into the video (most videos with old captions: "lower")`,
+    captions: `{on, style: ${Object.keys(CAPTION_STYLES).map(s => `"${s}"`).join(" | ")}, position: "bottom" | "middle", size: "small" | "medium" | "large", color: ${Object.keys(COLORS).map(s => `"${s}"`).join(" | ")}}`,
+    hook: '{text: at most 80 characters shown on screen at the start, seconds: 1-10, position: "top" | "middle"} or null',
+    voiceover: `{script: the new words to be spoken (at most 900 characters), voice: ${Object.keys(VOICES).map(v => `"${v}" (${VOICES[v]})`).join(" | ")}} or null. Replaces the original speech with a free AI voice; captions then follow the new words`,
+    keepVoice: "true/false: keep the original sound (false mutes it)",
+    music: `{file: one of ${JSON.stringify(musicFiles)}, volume: 0.05-1 (0.15-0.25 is background), duck: true/false (quieter while speaking)} or null`,
     loudness: "true/false: level the sound to Instagram loudness",
-    speed: "0.5-2 (1 = normal)",
+    ...(facts && !facts.hasVideo ? { background: `colour behind the sound wave when the audio becomes a video: ${Object.keys(COLORS).map(s => `"${s}"`).join(" | ")}` } : {}),
   };
-  const ask = `You turn a video creator's edit request into an edit recipe. You can ONLY use these fields:
+  const clip = facts
+    ? `Clip: ${facts.duration.toFixed(1)} s, ${facts.hasVideo ? `video ${facts.w}x${facts.h} (${facts.w < facts.h ? "already vertical" : facts.w === facts.h ? "already square" : "landscape"})${seen ? `; shows: ${seen.scene}; ${seen.oldText === "none" ? "no text burned in" : `ALREADY HAS CAPTIONS burned into the ${seen.oldText} part`}` : ""}` : `AUDIO ONLY (an MP3); the result will be ${output === "audio" ? "a cleaned-up MP3" : "a vertical video with captions and a sound wave"}`}, ${facts.hasAudio ? `silent pauses total ${facts.quietSeconds.toFixed(1)} s` : "no sound"}.
+Transcript with times in seconds of the original clip:
+${facts.words.length ? transcriptLines(facts.words) : "(not available)"}`
+    : "Clip: unknown.";
+  const ask = `You are a top short-form video editor (Reels, TikTok, Shorts). Turn the creator's request into an edit recipe. You can ONLY use these fields:
 ${JSON.stringify(menu, null, 1)}
-Current recipe (change only what the request asks for; keep the rest): ${JSON.stringify(prev || defaults())}
-Clip length: ${duration ? duration.toFixed(1) + " seconds" : "unknown"}.${idea ? `\nChosen script idea: "${idea.title}", on-screen hook: "${idea.textHook}". Use that hook text if the request asks for a hook or text without giving one.` : ""}
+
+${clip}
+Current recipe (for a follow-up, change only what the request asks for; keep the rest): ${JSON.stringify(prev || defaults())}${idea ? `\nChosen script idea: "${idea.title}", on-screen hook: "${idea.textHook}". Use that hook text if the request asks for a hook or text without giving one.` : ""}
 Request: """${prompt}"""
-Rules: "captions" or "subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16". Music must be one of the listed files; if they ask for music and none are listed, leave music null and say so in "unsupported". Anything you cannot do with these fields (for example zooms, transitions, stickers, B-roll, filters, removing "um"), list in "unsupported" in plain words.
-Return ONLY JSON: {"recipe": {...all fields...}, "unsupported": [strings]}`;
+
+How to edit well:
+- Do what the request says, fully. Read the transcript and use it: pick cuts by meaning, write hooks from the strongest line, keep the story making sense.
+- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro") mean a complete edit: removePauses, cutFillers, cuts for weak or repeated parts, zoom "punch", bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line, and music at 0.15 with duck if a music file exists.
+- "Change the words", "new script", "say something else", "voiceover" means voiceover: use the creator's exact words if quoted. Otherwise WRITE NEW WORDS in the tone they ask for (funny, dramatic, salesy...): a fresh script that matches what is shown, never a copy of the transcript. Start with a strong hook line. Do not set removePauses or cutFillers with a voiceover (the old speech is replaced). Aim for about ${facts?.duration ? Math.round(facts.duration * 2.5) : 60} words so it fits the clip. Turn captions on. If the video already shows old captions, set hideOldText.
+- "Change the music" means a different file from the list than the current one.
+- "Captions"/"subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16".
+- Things you cannot do (replacing the person or their face, changing the background scene, generating new footage, transitions, stickers, B-roll): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
+- "summary": one friendly sentence telling the creator what this edit will do to their clip.
+Return ONLY JSON: {"recipe": {...all fields...}, "summary": "...", "unsupported": [strings]}`;
   try {
     const out = await generate(ask);
     const s = out.indexOf("{"), e = out.lastIndexOf("}");
     const j = JSON.parse(out.slice(s, e + 1));
     const recipe = sanitize(j.recipe || j, musicFiles);
-    const notes = (Array.isArray(j.unsupported) ? j.unsupported : []).map(x => String(x).slice(0, 160)).slice(0, 5);
-    return NextResponse.json({ recipe, steps: describe(recipe), notes, captions: !!process.env.GROQ_API_KEY });
+    const notes = (Array.isArray(j.unsupported) ? j.unsupported : []).map(x => String(x).slice(0, 200)).slice(0, 6);
+    return finish(recipe, notes, { summary: String(j.summary || "").slice(0, 300) });
   } catch (e) {
     console.error("edit plan error", e?.message);
     const { recipe, notes } = fromKeywords(prompt, musicFiles, prev);
-    return NextResponse.json({ recipe, steps: describe(recipe), notes: ["The AI did not answer, so I read your request with simple keyword rules.", ...notes], captions: !!process.env.GROQ_API_KEY });
+    return finish(recipe, ["The AI did not answer, so I read your request with simple keyword rules.", ...notes]);
   }
 }
