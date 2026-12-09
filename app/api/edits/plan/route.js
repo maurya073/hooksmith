@@ -73,10 +73,10 @@ export async function POST(req) {
   const output = b.output === "audio" ? "audio" : "video";
   const idea = b.idea && typeof b.idea === "object" ? { title: String(b.idea.title || "").slice(0, 120), textHook: String(b.idea.textHook || "").slice(0, 120) } : null;
   const seen = facts ? facts.seen || (await look(facts.frames).catch(() => null)) : null;
-  const brollOn = !!process.env.PEXELS_API_KEY;
+  const brollOn = !!(process.env.PIXABAY_API_KEY || process.env.PEXELS_API_KEY);
   const finish = (r, notes, extra = {}) => {
     if (facts && !facts.hasVideo) r = sanitize({ ...r, output }, musicFiles);
-    if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PEXELS_API_KEY in the settings (pexels.com/api)."]; }
+    if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PIXABAY_API_KEY in the settings (pixabay.com/api/docs)."]; }
     // New captions on top of old burned-in ones look broken: blur the old ones.
     if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
       r = sanitize({ ...r, hideOldText: seen.oldText }, musicFiles);

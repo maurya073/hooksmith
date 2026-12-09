@@ -259,7 +259,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
               <button type="button" className="pbtn" onClick={save} disabled={phase !== "done"}>{phase === "saving" ? "Saving..." : phase === "saved" ? "Saved to your footage" : "Save to my footage"}</button>
             </div>
             <span className="hint">Not quite right? Type a change above, like “bigger captions”, “cooler colours” or “change the music”.{results.length > 1 ? " Changes apply to the version you picked." : ""}</span>
-            {result.report.some(x => /Pexels/.test(x)) && <span className="hint">Stock footage: <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Pexels</a>.</span>}
+            {result.report.some(x => /stock clip/.test(x)) && <span className="hint">Stock footage from Pixabay or Pexels.</span>}
           </div>
         </div>
         </>
