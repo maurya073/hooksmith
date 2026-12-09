@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
-import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS, CAMERA, TRANSITIONS, STYLES } from "@/lib/recipe";
+import { sanitize, describe, fromKeywords, defaults, COLORS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS, CAMERA, TRANSITIONS, STYLES, BUILTIN_MUSIC } from "@/lib/recipe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,6 +24,10 @@ function readFacts(f) {
     duration: Number(f.duration) || 0, w: Number(f.w) || 0, h: Number(f.h) || 0,
     hasVideo: !!f.hasVideo, hasAudio: !!f.hasAudio, quietSeconds: Number(f.quietSeconds) || 0, words,
     frames: (Array.isArray(f.frames) ? f.frames : []).filter(x => typeof x === "string" && x.length < 200000).slice(0, 3),
+    watch: f.watch && Array.isArray(f.watch.moments) ? {
+      summary: String(f.watch.summary || "").slice(0, 200),
+      moments: f.watch.moments.slice(0, 60).map(m => ({ start: +m.start || 0, end: +m.end || 0, kind: String(m.kind || "").slice(0, 12), what: String(m.what || "").slice(0, 80), focus: { x: +m.focus?.x || 0.5, y: +m.focus?.y || 0.5 }, energy: +m.energy || 3 })),
+    } : null,
     seen: f.seen && typeof f.seen === "object" ? { oldText: ["none", "lower", "middle", "upper"].includes(f.seen.oldText) ? f.seen.oldText : "none", scene: String(f.seen.scene || "").slice(0, 300) } : null,
   };
 }
@@ -76,6 +80,8 @@ export async function POST(req) {
   const brollOn = !!(process.env.PIXABAY_API_KEY || process.env.PEXELS_API_KEY);
   const finish = (r, notes, extra = {}) => {
     if (facts && !facts.hasVideo) r = sanitize({ ...r, output }, musicFiles);
+    // A cleaned-up MP3 only gets music when the creator asks for it.
+    if (facts && !facts.hasVideo && output === "audio" && r.music && !/\b(music|song|track|beat|background)\b/i.test(prompt) && !(prev && prev.music)) r = sanitize({ ...r, music: null }, musicFiles);
     if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PIXABAY_API_KEY in the settings (pixabay.com/api/docs)."]; }
     // New captions on top of old burned-in ones look broken: blur the old ones.
     if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
@@ -106,6 +112,11 @@ export async function POST(req) {
     speed: "0.5-2 (1 = normal)",
     aspect: '"9:16" | "1:1" | "original"',
     fit: '"crop" (fill the frame) | "blur" (whole picture on a blurred background)',
+    ramps: "[{start, end, speed}] up to 4 speed ramps in ORIGINAL clip seconds: speed 1.5-3 to rush through boring action with no important talking, 0.5-0.7 for slow motion on a short visual payoff (no talking during it). Never ramp over speech",
+    reveal: "{at: ORIGINAL clip second of the payoff moment (the lid pops, the result, the punchline)} or null: a riser builds up, the music drops out for a beat, then a hit lands exactly there",
+    stickers: "[{emoji: one emoji, at: ORIGINAL clip second, seconds: 0.8-2}] up to 5 pop-up emoji reacting to the moment (😂 at a joke, 🤯 at a surprise, ✅ at a result, 💰 at a price)",
+    circles: "[{at, seconds, x: 0-1, y: 0-1}] up to 3 hand-drawn red circles pointing at the important thing on screen (use the focus points from the shot notes)",
+    voiceEnhance: "true/false: studio voice (remove background noise and hum, warmer clearer voice). Use it whenever the original speech is kept",
     zoom: `camera moves on new sentences: ${Object.entries(CAMERA).map(([k, v]) => `"${k}" (${v})`).join(" | ")}`,
     shake: "true/false: a quick camera shake on the key words",
     transition: `between sections (cold open, big cuts, B-roll): ${Object.entries(TRANSITIONS).map(([k, v]) => `"${k}" (${v})`).join(" | ")}`,
@@ -121,13 +132,16 @@ export async function POST(req) {
     hook: '{text: at most 80 characters shown on screen at the start, seconds: 1-10, position: "top" | "middle"} or null',
     voiceover: `{script: the new words to be spoken (at most 900 characters), voice: ${Object.keys(VOICES).map(v => `"${v}" (${VOICES[v]})`).join(" | ")}} or null. Replaces the original speech with a free AI voice; captions then follow the new words`,
     keepVoice: "true/false: keep the original sound (false mutes it)",
-    music: `{file: one of ${JSON.stringify(musicFiles)}, volume: 0.05-1 (0.15-0.25 is background), duck: true/false (quieter while speaking)} or null`,
+    music: `{file: one of ${JSON.stringify([...Object.keys(BUILTIN_MUSIC), ...musicFiles])} (the builtin: ones are royalty-free tracks: ${Object.entries(BUILTIN_MUSIC).map(([k, v]) => `${k} = ${v.name}`).join(", ")}; cuts land on their beat), volume: 0.05-1 (0.15-0.25 is background), duck: true/false (quieter while speaking)} or null`,
     loudness: "true/false: level the sound to Instagram loudness",
     ...(facts && !facts.hasVideo ? { background: `colour behind the sound wave when the audio becomes a video: ${Object.keys(COLORS).map(s => `"${s}"`).join(" | ")}` } : {}),
   };
   const clip = facts
     ? `Clip: ${facts.duration.toFixed(1)} s, ${facts.hasVideo ? `video ${facts.w}x${facts.h} (${facts.w < facts.h ? "already vertical" : facts.w === facts.h ? "already square" : "landscape"})${seen ? `; shows: ${seen.scene}; ${seen.oldText === "none" ? "no text burned in" : `ALREADY HAS CAPTIONS burned into the ${seen.oldText} part`}` : ""}` : `AUDIO ONLY (an MP3); the result will be ${output === "audio" ? "a cleaned-up MP3" : "a vertical video with captions and a sound wave"}`}, ${facts.hasAudio ? `silent pauses total ${facts.quietSeconds.toFixed(1)} s` : "no sound"}.
-Transcript with times in seconds of the original clip:
+${facts.watch?.moments?.length ? `Shot notes (the AI watched the clip; focus = where the important thing is, 0-1 of width/height):
+${facts.watch.summary}
+${facts.watch.moments.map(m => `[${m.start.toFixed(1)}-${m.end.toFixed(1)}] ${m.kind}, energy ${m.energy}: ${m.what} (focus ${m.focus.x.toFixed(2)},${m.focus.y.toFixed(2)})`).join("\n")}
+` : ""}Transcript with times in seconds of the original clip:
 ${facts.words.length ? transcriptLines(facts.words) : "(not available)"}`
     : "Clip: unknown.";
   const ask = `You are a top short-form video editor (Reels, TikTok, Shorts). Turn the creator's request into an edit recipe. You can ONLY use these fields:
@@ -139,18 +153,25 @@ Request: """${prompt}"""
 
 How to edit well:
 - Do what the request says, fully. Read the transcript and use it: pick cuts by meaning, write hooks from the strongest line, keep the story making sense.
-- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro", "like a human editor") mean a complete, polished edit like a top human editor: removePauses, cutFillers, cuts for weak or repeated parts, a coldOpen if a later line is clearly the most gripping, zoom "mixed" with shake, transition "whip", sfx, 3-6 emphasis words, bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line, endCard "Follow for more"${brollOn ? ", and 1-3 broll clips where the speaker mentions concrete things" : ""}. Keep the current music choice.
+- Vague requests ("edit it nicely", "make it better", "make it viral", "like a pro", "like a human editor") mean a complete, polished edit like a top human editor: removePauses, cutFillers, cuts for weak or repeated parts, a coldOpen if a later line is clearly the most gripping, zoom "mixed" with shake, transition "whip", sfx, 3-6 emphasis words, bold captions, a fitting look (usually "punchy"), loudness, aspect "9:16", a short hook from the best line, endCard "Follow for more", voiceEnhance, music "builtin:upbeat" at 0.12-0.16 with duck (or "builtin:chill"/"builtin:dramatic" to match the mood) unless the clip already has music under it or the request says no music, a reveal at the payoff moment from the shot notes, 1-3 stickers on reactions or jokes, a circle on the key object if something on screen needs pointing at, and ramps only where nothing is said${brollOn ? ", and 1-3 broll clips where the speaker mentions concrete things" : ""}. Keep the current music choice.
 - "Change the words", "new script", "say something else", "voiceover" means voiceover: use the creator's exact words if quoted. Otherwise WRITE NEW WORDS in the tone they ask for (funny, dramatic, salesy...): a fresh script that matches what is shown, never a copy of the transcript. Start with a strong hook line. Do not set removePauses or cutFillers with a voiceover (the old speech is replaced). Aim for about ${facts?.duration ? Math.round(facts.duration * 2.5) : 60} words so it fits the clip. Turn captions on. If the video already shows old captions, set hideOldText.
-- Only add music when the creator asks for music (uploaded MP3s may be voice recordings, not songs). Never add music on your own, especially with a voiceover.
+- Never pick an uploaded MP3 as music unless the creator names it or asks for their own music (uploaded MP3s may be voice recordings, not songs). The builtin: tracks are real music and fine for a complete edit. Keep music quiet (0.12-0.18) under a voiceover.
+- Use the shot notes: zoom and circle where the focus is, put the reveal on the "reveal" moment, ramp "boring" stretches with no talking, put stickers on "reaction" moments.
 - "Change the music" means a different file from the list than the current one.
 - "Captions"/"subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16".
-- Things you cannot do (replacing the person or their face, changing the background scene, generating new footage, stickers, emoji${brollOn ? "" : ", B-roll"}): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
+- Things you cannot do (replacing the person or their face, changing the background scene, generating new footage${brollOn ? "" : ", B-roll"}): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
 - "summary": one friendly sentence telling the creator what this edit will do to their clip.
 Return ONLY JSON: {"recipe": {...all fields...}, "summary": "...", "unsupported": [strings]}`;
+  // AI answers sometimes have small JSON slips (comments, trailing commas): fix those, and ask once more if needed.
+  const parse = out => {
+    const t = out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1);
+    try { return JSON.parse(t); }
+    catch { return JSON.parse(t.replace(/\/\/[^\n"]*$/gm, "").replace(/,\s*([}\]])/g, "$1")); }
+  };
   try {
-    const out = await generate(ask);
-    const s = out.indexOf("{"), e = out.lastIndexOf("}");
-    const j = JSON.parse(out.slice(s, e + 1));
+    let j;
+    try { j = parse(await generate(ask)); }
+    catch { j = parse(await generate(ask + "\nReturn strictly valid JSON: double-quoted keys, no comments, no trailing commas.")); }
     const recipe = sanitize(j.recipe || j, musicFiles);
     const notes = (Array.isArray(j.unsupported) ? j.unsupported : []).map(x => String(x).slice(0, 200)).slice(0, 6);
     return finish(recipe, notes, { summary: String(j.summary || "").slice(0, 300) });

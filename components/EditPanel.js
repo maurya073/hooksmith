@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { label } from "@/lib/recipe";
+import { label, BUILTIN_MUSIC } from "@/lib/recipe";
 
 const VIDEO_CHIPS = [
   "Edit it like a pro",
+  "Add music that matches the mood",
+  "Speed through the boring parts",
+  "Build up to the big moment",
+  "Add pop-up emoji",
+  "Make the voice sound studio clear",
   "Start with the best moment",
   "Add sound effects",
   "Smooth camera moves and transitions",
@@ -12,6 +17,7 @@ const VIDEO_CHIPS = [
   "Add a Follow for more end card",
   "Cut the pauses and the ums",
   "Add bold yellow captions",
+  "Kinetic captions that pop in word by word",
   "Punch-in zooms",
   "Give it a warm cinematic look",
   "Hide the old captions",
@@ -47,6 +53,14 @@ async function makeVoice({ script, voice }) {
   const r = await fetch("/api/edits/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script, voice }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Could not make the voiceover."); }
   return (voiceCache[k] = URL.createObjectURL(await r.blob()));
+}
+
+// The AI watches a small copy of the video and returns shot notes (free Gemini).
+async function watch(blob, duration) {
+  const fd = new FormData();
+  fd.append("video", blob, "proxy.mp4"); fd.append("duration", String(duration));
+  const r = await fetch("/api/edits/watch", { method: "POST", body: fd });
+  return r.ok ? await r.json() : null;
 }
 
 const brollCache = {};
@@ -86,7 +100,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
     if (factsCache[file.name]) return factsCache[file.name];
     setPhase("reading");
     const { analyze } = await import("@/lib/editor");
-    const f = await analyze({ srcUrl: file.url, transcribe, onStep: text => setStep({ text, p: 0 }) });
+    const f = await analyze({ srcUrl: file.url, transcribe, watch, onStep: text => setStep({ text, p: 0 }) });
     return (factsCache[file.name] = f);
   }
 
@@ -101,7 +115,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt, prev: last, musicFiles: music.map(m => m.name), idea, output, versions: multi && !isAudio,
-          facts: { duration: facts.duration, w: facts.w, h: facts.h, hasVideo: facts.hasVideo, hasAudio: facts.hasAudio, quietSeconds: facts.quietSeconds, words: facts.words, ...(facts.seen ? { seen: facts.seen } : { frames: facts.frames }) },
+          facts: { duration: facts.duration, w: facts.w, h: facts.h, hasVideo: facts.hasVideo, hasAudio: facts.hasAudio, quietSeconds: facts.quietSeconds, words: facts.words, watch: facts.watch, ...(facts.seen ? { seen: facts.seen } : { frames: facts.frames }) },
         }),
       });
       const j = await r.json();
@@ -122,7 +136,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
 
   async function renderOne(r, label) {
     const { renderEdit } = await import("@/lib/editor");
-    const m = r.music ? music.find(x => x.name === r.music.file) : null;
+    const m = r.music ? (BUILTIN_MUSIC[r.music.file] || music.find(x => x.name === r.music.file)) : null;
     let voiceUrl = null;
     if (r.voiceover) { setStep({ text: "Recording the new voiceover", p: 0 }); voiceUrl = await makeVoice(r.voiceover); }
     const broll = [], missed = [];
@@ -198,7 +212,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
           {!isAudio && <label className="hint emulti"><input type="checkbox" checked={multi} disabled={busy} onChange={e => setMulti(e.target.checked)} /> Make 3 versions to choose from</label>}
           <button className="pbtn go" disabled={busy}>{phase === "reading" ? "Listening..." : phase === "planning" ? "Planning..." : last ? "Plan the change" : "Plan my edit"}</button>
         </div>
-        {!music.length && <p className="hint">Want music? Upload an MP3 above and it will show up as an option.</p>}
+        <p className="hint">Music: 3 built-in tracks (upbeat, chill, dramatic) are free to use{music.length ? ", or ask for one of your MP3s by name" : ". You can also upload your own MP3 above"}.</p>
       </form>
 
       {phase === "reading" && (

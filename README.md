@@ -75,6 +75,9 @@ What it can do:
 - Words: captions in 3 styles with colour, size and position; hook text; **a new AI voiceover** (6 free Gemini voices) that replaces the words, with captions that follow it.
 - Sound: music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
 - Editor touches: start with the strongest moment (cold open), camera moves (punch-ins, slow push-ins, shake on key words), whip, flash or zoom transitions, key words highlighted in the captions, sound effects (whoosh, pop, bass hit, made for Hooksmith in `public/sfx`), end card, progress bar, stock B-roll from Pixabay, and face tracking when turning a wide video vertical (free in-browser face detector).
+- The AI watches the video first (a tiny silent copy goes to the free Gemini API) and writes shot notes: what happens when, where the important thing is, the payoff moment. The edit uses them: zooms aim at what matters, a build-up (riser, music drop, hit, zoom) lands on the payoff, red circles point at things, pop-up emoji react to moments (Noto Emoji art, Apache 2.0), speed ramps rush boring stretches or slow down the payoff.
+- Built-in music in `public/music` (upbeat, chill, dramatic), composed in code for Hooksmith, so free to use. Cuts and zooms snap to its beat. Your own MP3s are only used when you ask for them.
+- Studio voice (noise removal, EQ, compression), kinetic captions (words pop in one by one), and a cap on sound effects so it doesn't feel overdone.
 - **Make 3 versions**: the same edit as Calm and clean, Energetic and Playful, to pick from.
 - MP3s: turn them into a captioned vertical video with a sound wave, or get back a cleaned-up MP3.
 
