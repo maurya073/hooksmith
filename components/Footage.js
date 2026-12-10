@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import EditPanel from "./EditPanel";
+import BrandKit, { loadBrand } from "./BrandKit";
 
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB";
 
@@ -31,6 +32,10 @@ export default function Footage({ ideas }) {
   const [msg, setMsg] = useState("");
   const [drag, setDrag] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [joinPick, setJoinPick] = useState([]);     // names of clips to join, in the order picked
+  const [joined, setJoined] = useState(null);       // the joined "file" being edited
+  const [brand, setBrand] = useState(null);
+  useEffect(() => { setBrand(loadBrand()); }, []);
   const input = useRef(null);
 
   const load = useCallback(async () => {
@@ -63,8 +68,18 @@ export default function Footage({ ideas }) {
   }
   async function del(name) {
     const r = await fetch("/api/files?name=" + encodeURIComponent(name), { method: "DELETE" });
-    if (r.ok) { setFiles(f => f.filter(x => x.name !== name)); if (editing === name) setEditing(null); } else setMsg("Could not delete the file.");
+    if (r.ok) { setFiles(f => f.filter(x => x.name !== name)); setJoinPick(p => p.filter(x => x !== name)); if (editing === name) setEditing(null); } else setMsg("Could not delete the file.");
   }
+  const togglePick = name => setJoinPick(p => (p.includes(name) ? p.filter(x => x !== name) : p.length >= 6 ? p : [...p, name]));
+  function editJoined() {
+    const list = joinPick.map(n => files.find(f => f.name === n)).filter(f => f?.url);
+    if (list.length < 2) return;
+    const title = list.map(f => f.title).join(" + ");
+    setJoined({ name: `Joined ${list.length} clips (${title.slice(0, 60)})`, title, kind: "video", size: list.reduce((n, f) => n + f.size, 0), clips: list.map(f => f.url), key: list.map(f => f.name).join("|") });
+    setEditing("__joined");
+  }
+  const current = editing === "__joined" ? joined : files.find(f => f.name === editing && f.url);
+  const videos = files.filter(f => f.kind === "video" && f.url);
 
   return (
     <section className="sec">
@@ -80,6 +95,16 @@ export default function Footage({ ideas }) {
         <span>or click to choose. Up to 50 MB each on the free plan.</span>
         <input ref={input} type="file" accept=".mp4,.mp3,video/mp4,audio/mpeg" multiple hidden onChange={e => { add(e.target.files); e.target.value = ""; }} />
       </div>
+      <BrandKit value={brand} onChange={setBrand} />
+      {videos.length > 1 && (
+        <div className="joinbar">
+          {joinPick.length < 2
+            ? <span className="hint">Filmed it in several takes? Tick <b>Join</b> on 2 to 6 clips, in the order they should play, then edit them as one video.{joinPick.length === 1 ? " 1 picked." : ""}</span>
+            : <><span><b>{joinPick.length} clips picked</b>, in this order: {joinPick.map((n, i) => `${i + 1}. ${files.find(f => f.name === n)?.title || n}`).join("  ")}</span>
+              <button type="button" className="pbtn go" onClick={editJoined}>Edit them together</button></>}
+          {joinPick.length > 0 && <button type="button" className="pbtn" onClick={() => setJoinPick([])}>Clear</button>}
+        </div>
+      )}
       {msg && <div className="err">{msg}</div>}
       <AnimatePresence>
         {ups.map(u => (
@@ -89,8 +114,8 @@ export default function Footage({ ideas }) {
         ))}
       </AnimatePresence>
       <AnimatePresence>
-        {editing && files.find(f => f.name === editing && f.url) && (
-          <EditPanel key={editing} file={files.find(f => f.name === editing)} files={files} ideas={ideas}
+        {editing && current && (
+          <EditPanel key={current.key || current.name} file={current} files={files} ideas={ideas} brand={brand}
             upload={upload} onSaved={() => {}} onClose={() => setEditing(null)} />
         )}
       </AnimatePresence>
@@ -102,6 +127,12 @@ export default function Footage({ ideas }) {
               <div className="fmeta"><b title={f.title}>{f.title}</b><span>{f.kind === "video" ? "MP4" : "MP3"} · {mb(f.size)}</span></div>
               <div className="row" style={{ marginTop: 0 }}>
                 {f.url && <button className="pbtn go" type="button" onClick={() => setEditing(f.name)}>Edit</button>}
+                {f.url && f.kind === "video" && videos.length > 1 && (
+                  <label className={"pbtn jpick" + (joinPick.includes(f.name) ? " on" : "")}>
+                    <input type="checkbox" checked={joinPick.includes(f.name)} onChange={() => togglePick(f.name)} />
+                    {joinPick.includes(f.name) ? `Join #${joinPick.indexOf(f.name) + 1}` : "Join"}
+                  </label>
+                )}
                 <button className="pbtn" type="button" onClick={() => del(f.name)}>Delete</button>
               </div>
             </motion.div>

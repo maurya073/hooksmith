@@ -11,7 +11,6 @@ A hosted studio that writes six Reel scripts for any small business, shows a 25 
 
 ## What is NOT in this version
 - Reading your Reels' views and posting to Instagram. Connecting an account is in (see below); other people's accounts need Meta App Review.
-- Joining several clips into one edit. Editing one clip with a prompt is below.
 - A spending cap. Set a budget limit in your fal.ai account, and keep the password on.
 - A database. Nothing is saved between visits. Add Supabase when you want saved scripts and clips.
 
@@ -78,6 +77,10 @@ What it can do:
 - The AI watches the video first (a tiny silent copy goes to the free Gemini API) and writes shot notes: what happens when, where the important thing is, the payoff moment. The edit uses them: zooms aim at what matters, a build-up (riser, music drop, hit, zoom) lands on the payoff, red circles point at things, pop-up emoji react to moments (Noto Emoji art, Apache 2.0), speed ramps rush boring stretches or slow down the payoff.
 - Built-in music in `public/music` (upbeat, chill, dramatic), composed in code for Hooksmith, so free to use. Cuts and zooms snap to its beat. Your own MP3s are only used when you ask for them.
 - Studio voice (noise removal, EQ, compression), kinetic captions (words pop in one by one), and a cap on sound effects so it doesn't feel overdone.
+- Several takes into one Reel: tick **Join** on 2 to 6 clips in the order they should play, then **Edit them together**. Each clip is fitted to the first clip's shape (a different shape sits on a blurred copy of itself), each is listened to on its own (so one can be Hindi and one English), and the edit keeps part of every clip.
+- **Your brand**: a business name, brand colour and logo, saved in the browser. Every edit puts the logo small in the corner and big on the end card, and uses the colour for captions, hook text and the progress bar (unless the prompt names another colour; "no logo" leaves it out).
+- Hindi: captions as spoken, in Hindi letters (Devanagari), or Hinglish (Hindi in English letters, how most Indian Reels caption). Ask for "Hinglish captions" or "captions in Hindi". A voiceover can be written in Hindi too.
+- When a free AI limit runs out, the next free service takes over: planning moves from Gemini to Groq, and the AI voice to Groq's Orpheus voice. Orpheus needs the Groq account's admin to accept its terms once at console.groq.com/playground?model=canopylabs%2Forpheus-v1-english; until then the voice falls back to a "try again in a minute" message.
 - **Make 3 versions**: the same edit as Calm and clean, Energetic and Playful, to pick from.
 - MP3s: turn them into a captioned vertical video with a sound wave, or get back a cleaned-up MP3.
 

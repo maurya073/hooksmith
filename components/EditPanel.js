@@ -23,6 +23,8 @@ const VIDEO_CHIPS = [
   "Hide the old captions",
   "Change the words with a new AI voice",
   "Change the music",
+  "Hinglish captions",
+  "Captions in Hindi",
   "Keep it under 30 seconds",
 ];
 const AUDIO_CHIPS = [
@@ -38,14 +40,26 @@ const voiceCache = {};
 // Development only: lets tests drive the editor from the browser console.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") import("@/lib/editor").then(m => { window.__hooksmithEditor = m; });
 
-async function transcribe(blob) {
+async function transcribe(blob, language) {
   const fd = new FormData();
   fd.append("audio", blob, "voice.mp3");
+  if (language) fd.append("language", language);
   const r = await fetch("/api/edits/transcribe", { method: "POST", body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Captions failed.");
-  return j.words || [];
+  const words = j.words || [];
+  words.language = j.language || null;   // e.g. "Hindi": lets the editor write Hindi captions in the right letters
+  return words;
 }
+
+// Hindi letters or Hinglish: the same words in another alphabet, one for one (free AI).
+async function convert(words, to) {
+  const r = await fetch("/api/edits/script", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ words, to }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Could not convert the captions.");
+  return j.words;
+}
+const joinCache = {};
 
 async function makeVoice({ script, voice }) {
   const k = voice + "|" + script;
@@ -72,7 +86,7 @@ async function fetchBroll(query, orientation) {
   return (brollCache[k] = URL.createObjectURL(await r.blob()));
 }
 
-export default function EditPanel({ file, files, ideas, upload, onSaved, onClose }) {
+export default function EditPanel({ file, files, ideas, brand, upload, onSaved, onClose }) {
   const isAudio = file.kind === "audio";
   const [prompt, setPrompt] = useState("");
   const [ideaId, setIdeaId] = useState("");
@@ -87,6 +101,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
   const [results, setResults] = useState([]);       // all versions made
   const [pick, setPick] = useState(0);
   const [msg, setMsg] = useState("");
+  const [src, setSrc] = useState(file.url || joinCache[file.key]?.url || null);   // joined clips get a URL once joined
   const box = useRef(null);
   const music = files.filter(f => f.kind === "audio" && f.name !== file.name);
   const idea = (ideas || []).find(i => i.id === ideaId) || null;
@@ -96,12 +111,28 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
   useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [file.name]);
 
 
+  const fkey = file.key || file.name;
+  // Several clips: join them into one video first, then everything else works on the joined clip.
+  async function getSrc() {
+    if (!file.clips) return { url: file.url };
+    if (!joinCache[fkey]) {
+      const { joinClips } = await import("@/lib/editor");
+      const j = await joinClips({ urls: file.clips, onStep: (text, p) => setStep({ text, p }) });
+      joinCache[fkey] = { ...j, url: URL.createObjectURL(j.blob) };
+    }
+    setSrc(joinCache[fkey].url);
+    return joinCache[fkey];
+  }
+
   async function getFacts() {
-    if (factsCache[file.name]) return factsCache[file.name];
+    if (factsCache[fkey]) return factsCache[fkey];
     setPhase("reading");
+    const j = await getSrc();
     const { analyze } = await import("@/lib/editor");
-    const f = await analyze({ srcUrl: file.url, transcribe, watch, onStep: text => setStep({ text, p: 0 }) });
-    return (factsCache[file.name] = f);
+    const f = await analyze({ srcUrl: j.url, transcribe, watch, clipStarts: j.starts || null, onStep: text => setStep({ text, p: 0 }) });
+    if (j.starts) { f.clips = j.starts.length; f.clipStarts = j.starts; }
+    f.srcUrl = j.url;
+    return (factsCache[fkey] = f);
   }
 
   async function makePlan(e) {
@@ -115,7 +146,8 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt, prev: last, musicFiles: music.map(m => m.name), idea, output, versions: multi && !isAudio,
-          facts: { duration: facts.duration, w: facts.w, h: facts.h, hasVideo: facts.hasVideo, hasAudio: facts.hasAudio, quietSeconds: facts.quietSeconds, words: facts.words, watch: facts.watch, ...(facts.seen ? { seen: facts.seen } : { frames: facts.frames }) },
+          facts: { duration: facts.duration, w: facts.w, h: facts.h, hasVideo: facts.hasVideo, hasAudio: facts.hasAudio, quietSeconds: facts.quietSeconds, words: facts.words, watch: facts.watch, language: facts.language, clips: facts.clips, clipStarts: facts.clipStarts,
+            brand: brand ? { color: brand.color || null, logo: !!brand.logo, name: brand.name || "" } : null, ...(facts.seen ? { seen: facts.seen } : { frames: facts.frames }) },
         }),
       });
       const j = await r.json();
@@ -127,7 +159,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
         j.recipe.captions.on = false;
         j.steps = j.steps.filter(s => !/captions/i.test(s));
       }
-      if (j.recipe.voiceover && !j.voice) notes.push("The new voiceover needs a free GEMINI_API_KEY in the settings.");
+      if (j.recipe.voiceover && !j.voice) notes.push("The new voiceover needs a free GEMINI_API_KEY or GROQ_API_KEY in the settings.");
       if (j.demo) notes.push("No AI key is set, so I read your request with simple keyword rules. Add a free GEMINI_API_KEY for smarter edits.");
       setPlan({ ...j, notes, facts });
       setPhase("planned");
@@ -148,7 +180,8 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
       }
     }
     const out = await renderEdit({
-      srcUrl: file.url, facts: plan.facts, recipe: r, musicUrl: m?.url || null, voiceUrl, broll, transcribe,
+      srcUrl: plan.facts.srcUrl || file.url, facts: plan.facts, recipe: r, musicUrl: m?.url || null, voiceUrl, broll, transcribe, convert,
+      brand: brand ? { color: brand.color || null, name: brand.name || "", logoUrl: brand.logo || null } : null,
       onStep: (text, p) => setStep({ text: label ? `${label}: ${text}` : text, p }),
     });
     return { ...out, report: [...out.report, ...missed], recipe: r, name: label, url: URL.createObjectURL(out.blob) };
@@ -183,7 +216,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
   return (
     <motion.div ref={box} className="editor glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
       <div className="ehead">
-        <div><b>Edit “{label(file.name)}”</b><span>Say how you want it edited, like you would tell a video editor. I&apos;ll listen to the clip and show you the plan first.</span></div>
+        <div><b>Edit “{label(file.name)}”</b><span>{file.clips ? `${file.clips.length} clips, joined in the order you picked. ` : ""}Say how you want it edited, like you would tell a video editor. I&apos;ll listen to the clip and show you the plan first.</span></div>
         <button className="pbtn" type="button" onClick={onClose} disabled={busy}>Close</button>
       </div>
       {mobile && <div className="demo">Editing runs on your device. It works best on a laptop or desktop computer; phones may be slow or run out of memory.</div>}
@@ -216,7 +249,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
       </form>
 
       {phase === "reading" && (
-        <div className="eprog" aria-live="polite"><span>{step.text}...</span><span className="pb"><i className="busy" /></span></div>
+        <div className="eprog" aria-live="polite"><span>{step.text}{step.p > 0 && step.p < 1 ? ` · ${Math.round(step.p * 100)}%` : "..."}</span><span className="pb">{step.p > 0 && step.p < 1 ? <i style={{ width: `${step.p * 100}%` }} /> : <i className="busy" />}</span></div>
       )}
 
       <AnimatePresence>
@@ -251,7 +284,7 @@ export default function EditPanel({ file, files, ideas, upload, onSaved, onClose
             {compare && (
               <figure>
                 <figcaption>Before</figcaption>
-                {isAudio ? <audio src={file.url} controls /> : <video src={file.url + "#t=0.1"} preload="metadata" controls playsInline />}
+                {isAudio ? <audio src={src} controls /> : <video src={src + "#t=0.1"} preload="metadata" controls playsInline />}
               </figure>
             )}
             <figure>
