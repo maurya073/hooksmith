@@ -90,6 +90,14 @@ export async function POST(req) {
     if (facts && !facts.hasVideo) r = sanitize({ ...r, output }, musicFiles);
     // A cleaned-up MP3 only gets music when the creator asks for it.
     if (facts && !facts.hasVideo && output === "audio" && r.music && !/\b(music|song|track|beat|background)\b/i.test(prompt) && !(prev && prev.music)) r = sanitize({ ...r, music: null }, musicFiles);
+    // "Better voice, same words": re-voice the exact transcript (in the language that was spoken) instead of writing a new script.
+    const sameWords = /\b(same words|same script|same text|better voice|nicer voice|redo the voice|re-?voice|voice (is|sounds) (robotic|bad|weird|fake)|(replace|change|swap|fix) (the |my )?voice)\b/i.test(prompt) && !/["“”]/.test(prompt) && !/\b(new words|new script|change the words|funny|different words)\b/i.test(prompt);
+    const heard = (facts?.words || []).map(w => w.w).join(" ").replace(/\s+/g, " ").trim();
+    if (sameWords && heard.length >= 3 && facts?.hasVideo !== false) {
+      const voice = r.voiceover?.voice || (/\b(woman|female|girl|lady|aurat|ladki)\b/i.test(prompt) ? "Kore" : "Puck");
+      r = sanitize({ ...r, voiceover: { script: heard.slice(0, 900), voice }, captions: { ...r.captions, on: true } }, musicFiles);
+      notes = [...notes, "The same words, read again by a new AI voice."];
+    }
     if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PIXABAY_API_KEY in the settings (pixabay.com/api/docs)."]; }
     // New captions on top of old burned-in ones look broken: blur the old ones.
     if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
@@ -179,7 +187,7 @@ How to edit well:
 - Never pick an uploaded MP3 as music unless the creator names it or asks for their own music (uploaded MP3s may be voice recordings, not songs). The builtin: tracks are real music and fine for a complete edit. Keep music quiet (0.12-0.18) under a voiceover.
 - Use the shot notes: zoom and circle where the focus is, put the reveal on the "reveal" moment, ramp "boring" stretches with no talking, put stickers on "reaction" moments.
 - Joined clips: the creator picked every clip on purpose. Keep part of each one; never trim or cut away a whole clip.
-- Hindi or Hinglish speech: captions.script "hinglish" when they ask for Hinglish or English letters, "hindi" for Hindi letters, otherwise "auto". A voiceover in Hindi is written in Hindi (Devanagari) when they ask for Hindi.
+- Hindi or Hinglish speech: captions.script "hinglish" when they ask for Hinglish or English letters, "hindi" for Hindi letters, otherwise "auto". A voiceover is written in the language that was spoken (Hindi speech: write it in Hindi, Devanagari) unless they ask for another language; "Hinglish voiceover" means Hindi words in English letters.
 - A saved brand colour: use captions color "brand" unless the request names another colour. Use the business name in the end card when it fits (e.g. "Follow ${facts?.brand?.name ? facts.brand.name : "us"} for more").
 - "Change the music" means a different file from the list than the current one.
 - "Captions"/"subtitles" means captions.on=true. "Reel", "TikTok", "Shorts" or "vertical" means aspect "9:16".

@@ -22,6 +22,7 @@ const VIDEO_CHIPS = [
   "Give it a warm cinematic look",
   "Hide the old captions",
   "Change the words with a new AI voice",
+  "Same words, better AI voice",
   "Change the music",
   "Hinglish captions",
   "Captions in Hindi",

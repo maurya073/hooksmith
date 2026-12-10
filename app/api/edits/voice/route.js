@@ -65,7 +65,8 @@ export async function POST(req) {
     if (r.status === 429) { limited = true; continue; }   // each voice model has its own free limit
     if (r.status === 400 || r.status === 401 || r.status === 403) break;
   }
-  const backup = await groqVoice(script, voice);
+  // The backup voice only speaks English: Hindi (or any non-Latin) words would come out as gibberish.
+  const backup = /[^\u0000-\u024F\s\p{P}\p{N}\p{S}]/u.test(script) ? null : await groqVoice(script, voice);
   if (backup) return new Response(backup, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Voice": "groq" } });
   if (limited) return err("The free voice limit is used up for now. Try again in a minute.", 429);
   console.error("voice error", last);
