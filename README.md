@@ -10,8 +10,8 @@ A hosted studio that writes six Reel scripts for any small business, shows a 25 
 - Library charts built from lib/library.js (50 Reels, views as of 4 Dec 2026).
 
 ## What is NOT in this version
-- Instagram login, reading your Reels' views, and posting (needs a Meta developer app and Meta App Review for other accounts).
-- Advanced editing: zooms, transitions, B-roll, removing "um", joining several clips. Version 1 of prompt editing is below.
+- Reading your Reels' views and posting to Instagram. Connecting an account is in (see below); other people's accounts need Meta App Review.
+- Joining several clips into one edit. Editing one clip with a prompt is below.
 - A spending cap. Set a budget limit in your fal.ai account, and keep the password on.
 - A database. Nothing is saved between visits. Add Supabase when you want saved scripts and clips.
 
@@ -91,3 +91,20 @@ How it stays free:
 - Data note: free AI tiers may use what you send to improve their models. Demo with your own or sample footage, not private client videos.
 
 Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan`, `transcribe`, `voice` and `broll`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.
+
+## Connecting an Instagram account
+
+The "Your Instagram" section has a Connect Instagram button. It uses Meta's "Instagram API with Instagram login", so no Facebook Page is needed. The account must be a professional (Business or Creator) account.
+
+1. Go to developers.facebook.com, create an app, and add the Instagram product (use case: manage messaging and content on Instagram).
+2. In the app's Instagram settings, open "API setup with Instagram login" and copy the **Instagram app ID** and **Instagram app secret**. These are not the same as the main Meta app ID and secret.
+3. Under "Set up Instagram business login", add this as a valid redirect URL, exactly: `https://YOUR-SITE.vercel.app/api/instagram/callback` (for local testing also `http://localhost:3000/api/instagram/callback`).
+4. In App roles, add the Instagram account as an Instagram Tester, then accept the invite in the Instagram app (Settings > Apps and websites > Tester invites). While the app is in development mode, only accounts with a role can connect.
+5. In Vercel (Settings > Environment Variables) add `IG_APP_ID` and `IG_APP_SECRET`. Never put the secret in the browser or in chat. Redeploy with a new commit.
+6. Open the site and click Connect Instagram, then approve on Instagram.
+
+Notes:
+- The login token lasts about 60 days and is kept in an encrypted cookie in the browser that connected. It is not shared with teammates and there is no database yet. Another browser must connect again.
+- Posting, scheduling and refreshing the token are not built yet. Posting needs a public video link, so file storage comes first.
+- Connecting accounts you do not own needs Meta app review.
+- Not tested against a real Meta app yet. The login flow was checked locally up to the redirect to Instagram.
