@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { label, BUILTIN_MUSIC } from "@/lib/recipe";
+import { label, BUILTIN_MUSIC, VOICES } from "@/lib/recipe";
+import VoicePicker from "@/components/VoicePicker";
 
 const VIDEO_CHIPS = [
   "Edit it like a pro",
@@ -23,6 +24,7 @@ const VIDEO_CHIPS = [
   "Hide the old captions",
   "Change the words with a new AI voice",
   "Same words, better AI voice",
+  "Keep the old captions",
   "Change the music",
   "Hinglish captions",
   "Captions in Hindi",
@@ -103,6 +105,7 @@ export default function EditPanel({ file, files, ideas, brand, upload, onSaved, 
   const [results, setResults] = useState([]);       // all versions made
   const [pick, setPick] = useState(0);
   const [msg, setMsg] = useState("");
+  const [voice, setVoice] = useState(null);         // the voice the creator picked for a new voiceover
   const [src, setSrc] = useState(file.url || joinCache[file.key]?.url || null);   // joined clips get a URL once joined
   const box = useRef(null);
   const music = files.filter(f => f.kind === "audio" && f.name !== file.name);
@@ -163,10 +166,22 @@ export default function EditPanel({ file, files, ideas, brand, upload, onSaved, 
       }
       if (j.recipe.voiceover && !j.voice) notes.push("The new voiceover needs a free GEMINI_API_KEY or GROQ_API_KEY in the settings.");
       if (j.demo) notes.push("No AI key is set, so I read your request with simple keyword rules. Add a free GEMINI_API_KEY for smarter edits.");
-      setPlan({ ...j, notes, facts });
+      setPlan(withVoice({ ...j, notes, facts }, voice));
       setPhase("planned");
     } catch (e) { console.error(e); setMsg(e.message); setPhase(last ? "done" : "idle"); }
   }
+
+  // Put the picked voice into the plan (and all 3 versions) and its step text.
+  function withVoice(p, v) {
+    if (!p || !v) return p;
+    const fix = r => (r?.voiceover ? { ...r, voiceover: { ...r.voiceover, voice: v } } : r);
+    return { ...p, recipe: fix(p.recipe), versions: p.versions?.map(x => ({ ...x, recipe: fix(x.recipe) })),
+      steps: p.steps.map(s => s.replace(/AI voiceover \([^)]*\)/, `AI voiceover (${v}, ${VOICES[v]})`)) };
+  }
+  function pickVoice(v) { setVoice(v); setPlan(p => withVoice(p, v)); }
+  const planVoice = plan?.recipe?.voiceover || plan?.versions?.find(x => x.recipe.voiceover)?.recipe.voiceover;
+  const wantsVoice = !plan && /\b(voice|voiceover|narrat)/i.test(prompt) && !isAudio;
+  const voiceLang = /[\u0900-\u097F]/.test(planVoice?.script || "") || /hindi/i.test(plan?.facts?.language || "") ? "hi" : "en";
 
   async function renderOne(r, label) {
     const { renderEdit } = await import("@/lib/editor");
@@ -234,6 +249,7 @@ export default function EditPanel({ file, files, ideas, brand, upload, onSaved, 
           {chips.map(c => <button type="button" key={c} className="chip" disabled={busy}
             onClick={() => setPrompt(p => (p.trim() ? p.trim().replace(/[.,]?$/, ", ") + c.toLowerCase() : c))}>{c}</button>)}
         </div>
+        {wantsVoice && <VoicePicker value={voice} onChange={pickVoice} lang={voiceLang} disabled={busy} />}
         <textarea className="inp eprompt" rows={3} value={prompt} disabled={busy} onChange={e => setPrompt(e.target.value)}
           placeholder={last ? "Change something, e.g. make the captions pink, cooler colours, or change the music"
             : 'e.g. Edit it like a pro: cut the boring bits, punchy colours, zooms, bold captions, and show "3 mistakes every café makes" at the start'} />
@@ -261,6 +277,8 @@ export default function EditPanel({ file, files, ideas, brand, upload, onSaved, 
             {plan.summary && <p className="esum">{plan.summary}</p>}
             <ul>{plan.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>
             {plan.versions?.length > 0 && <p className="hint">You will get 3 versions of this edit: {plan.versions.map(v => v.name).join(", ")}. Making them takes about 3 times as long.</p>}
+            {planVoice && <VoicePicker value={planVoice.voice} onChange={pickVoice} lang={voiceLang} disabled={phase !== "planned"}
+              myWords={planVoice.script.split(/\s+/).slice(0, 22).join(" ")} makeVoice={makeVoice} />}
             {plan.notes?.length > 0 && <ul className="enotes">{plan.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
             {phase === "planned" && <div className="row"><button type="button" className="pbtn go" onClick={render}>Looks good, edit it</button><span className="hint">Usually under a minute on a laptop. Keep this tab open.</span></div>}
           </motion.div>

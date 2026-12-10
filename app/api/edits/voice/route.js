@@ -1,4 +1,4 @@
-import { VOICES } from "@/lib/recipe";
+import { VOICES, VOICE_LIST } from "@/lib/recipe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -25,7 +25,7 @@ async function groqVoice(script, voice) {
   const r = await fetch("https://api.groq.com/openai/v1/audio/speech", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-    body: JSON.stringify({ model: process.env.GROQ_TTS_MODEL || "canopylabs/orpheus-v1-english", voice: ORPHEUS[voice] || "troy", input: script, response_format: "wav" }),
+    body: JSON.stringify({ model: process.env.GROQ_TTS_MODEL || "canopylabs/orpheus-v1-english", voice: ORPHEUS[voice] || (VOICE_LIST.find(v => v.id === voice)?.gender === "woman" ? "diana" : "troy"), input: script, response_format: "wav" }),
     signal: AbortSignal.timeout(25000),
   }).catch(() => null);
   if (!r) return null;

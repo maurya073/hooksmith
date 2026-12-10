@@ -99,9 +99,15 @@ export async function POST(req) {
       notes = [...notes, "The same words, read again by a new AI voice."];
     }
     if (r.broll.length && !brollOn) { r = sanitize({ ...r, broll: [] }, musicFiles); notes = [...notes, "Stock B-roll needs a free PIXABAY_API_KEY in the settings (pixabay.com/api/docs)."]; }
+    // "Keep the old captions": no new captions on top and no blur (fits a new voice reading the same words).
+    const keepOld = /\bkeep (the |my )?(old|original|existing) (captions|subtitles|text)\b/i.test(prompt);
+    if (keepOld) r = sanitize({ ...r, hideOldText: "none", captions: { ...r.captions, on: false } }, musicFiles);
     // New captions on top of old burned-in ones look broken: blur the old ones.
-    if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
+    else if (seen?.oldText && seen.oldText !== "none" && r.hideOldText === "none" && (r.captions.on || r.voiceover) && !(prev && prev.hideOldText === "none" && prev.captions.on)) {
       r = sanitize({ ...r, hideOldText: seen.oldText }, musicFiles);
+    }
+    if (r.hideOldText !== "none" && !(prev && prev.hideOldText !== "none")) {
+      notes = [...notes, "This video already has captions burned into the picture. They can only be blurred, not erased, because nothing knows what was behind them. For a clean result, upload a version without captions, or ask to keep the old captions."];
     }
     // Joined clips: the creator picked every clip, so the edit keeps part of each one.
     if (facts?.clips > 1 && facts.clipStarts.length > 1) {
