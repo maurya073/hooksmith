@@ -22,10 +22,15 @@ Return ONLY JSON: {"summary":"one sentence","moments":[{"start":s,"end":s,"kind"
 - focus: centre of the most important thing in that moment (the hand, the object, the face), as fractions of width and height. Be precise.
 - "reveal": the payoff (the lid pops, the result, the punchline). "boring": nothing important happens and no one speaks (good to speed up).`;
   let last = "";
+  // Free Gemini can hang when it is busy: give each model a time limit and stop well before the hosting limit.
+  const until = Date.now() + 45000;
   for (const model of [process.env.GEMINI_VIDEO_MODEL, ...MODELS].filter(Boolean)) {
+    const left = until - Date.now();
+    if (left < 5000) { last = "out of time"; break; }
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: "video/mp4", data } }, { text: ask }] }], generationConfig: { maxOutputTokens: 4000 } }),
+      signal: AbortSignal.timeout(Math.min(25000, left)),
     }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
     if (!r.ok) { last = r.status + " " + (await r.text()).slice(0, 160); if ([400, 401, 403].includes(r.status)) break; continue; }
     try {

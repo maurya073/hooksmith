@@ -26,7 +26,9 @@ async function groqVoice(script, voice) {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({ model: process.env.GROQ_TTS_MODEL || "canopylabs/orpheus-v1-english", voice: ORPHEUS[voice] || "troy", input: script, response_format: "wav" }),
-  });
+    signal: AbortSignal.timeout(25000),
+  }).catch(() => null);
+  if (!r) return null;
   if (!r.ok) { console.error("groq voice error", r.status, (await r.text()).slice(0, 200)); return null; }
   return Buffer.from(await r.arrayBuffer());
 }
@@ -48,7 +50,8 @@ export async function POST(req) {
         contents: [{ parts: [{ text: script }] }],   // only the script: any instruction here gets read aloud
         generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
       }),
-    });
+      signal: AbortSignal.timeout(20000),
+    }).catch(e => ({ ok: false, status: 503, text: async () => String(e.message || e) }));
     if (r.ok) {
       const j = await r.json();
       const part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData)?.inlineData;

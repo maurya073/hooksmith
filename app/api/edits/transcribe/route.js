@@ -18,10 +18,11 @@ export async function POST(req) {
   fd.append("model", process.env.GROQ_WHISPER_MODEL || "whisper-large-v3-turbo");
   fd.append("response_format", "verbose_json");
   fd.append("timestamp_granularities[]", "word");
+  fd.append("timestamp_granularities[]", "segment");
   const lang = String(form.get("language") || "").trim();
   if (/^[a-z]{2}$/.test(lang)) fd.append("language", lang);
   try {
-    const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd });
+    const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd, signal: AbortSignal.timeout(45000) });
     if (!r.ok) {
       const t = (await r.text()).slice(0, 300);
       console.error("transcribe error", r.status, t);
@@ -29,7 +30,12 @@ export async function POST(req) {
       return NextResponse.json({ error: msg }, { status: 502 });
     }
     const j = await r.json();
-    const words = (j.words || []).map(w => ({ w: String(w.word || "").trim(), s: Number(w.start), e: Number(w.end) })).filter(w => w.w && Number.isFinite(w.s) && Number.isFinite(w.e));
+    // Whisper "hears" stock phrases in music or silence ("Thank you.", "Thanks for watching"). Drop those when it is unsure.
+    const HALLU = /^(thank you|thanks|thanks for watching|thank you for watching|bye|you|subscribe|please subscribe|subtitles by.*|\.+)$/i;
+    const fake = (j.segments || []).filter(s => HALLU.test(String(s.text || "").trim().replace(/[.!?,]+$/, "").trim() || ".") && (Number(s.avg_logprob) < -0.45 || Number(s.no_speech_prob) > 0.3 || String(s.text || "").trim().length < 3));
+    const words = (j.words || []).map(w => ({ w: String(w.word || "").trim(), s: Number(w.start), e: Number(w.end) }))
+      .filter(w => w.w && /[\p{L}\p{N}]/u.test(w.w) && Number.isFinite(w.s) && Number.isFinite(w.e))
+      .filter(w => !fake.some(s => w.s >= Number(s.start) - 0.05 && w.e <= Number(s.end) + 0.05));
     return NextResponse.json({ words, language: j.language || null, text: String(j.text || "").slice(0, 5000) });
   } catch (e) {
     console.error("transcribe error", e?.message);

@@ -73,8 +73,9 @@ async function makeVoice({ script, voice }) {
 async function watch(blob, duration) {
   const fd = new FormData();
   fd.append("video", blob, "proxy.mp4"); fd.append("duration", String(duration));
-  const r = await fetch("/api/edits/watch", { method: "POST", body: fd });
-  return r.ok ? await r.json() : null;
+  // Watching is a bonus: if the free AI is busy, the edit goes on without shot notes after a minute.
+  const r = await fetch("/api/edits/watch", { method: "POST", body: fd, signal: AbortSignal.timeout(60000) }).catch(() => null);
+  return r?.ok ? await r.json().catch(() => null) : null;
 }
 
 const brollCache = {};
@@ -305,7 +306,7 @@ export default function EditPanel({ file, files, ideas, brand, upload, onSaved, 
               <button type="button" className="pbtn" onClick={() => setCompare(c => !c)}>{compare ? "Hide the original" : "Compare with the original"}</button>
               <button type="button" className="pbtn" onClick={save} disabled={phase !== "done"}>{phase === "saving" ? "Saving..." : phase === "saved" ? "Saved to your footage" : "Save to my footage"}</button>
             </div>
-            <span className="hint">Not quite right? Type a change above, like “bigger captions”, “cooler colours” or “change the music”.{results.length > 1 ? " Changes apply to the version you picked." : ""}</span>
+            <span className="hint">Not quite right? Type a change above, like {result.kind === "audio" ? "“keep more of the pauses” or “make it louder”" : "“bigger captions”, “cooler colours” or “change the music”"}.{results.length > 1 ? " Changes apply to the version you picked." : ""}</span>
             {result.report.some(x => /stock clip/.test(x)) && <span className="hint">Stock footage from Pixabay or Pexels.</span>}
           </div>
         </div>

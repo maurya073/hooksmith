@@ -52,6 +52,7 @@ async function look(frames, joined = false) {
         ] }],
         generationConfig: { maxOutputTokens: 300 },
       }),
+      signal: AbortSignal.timeout(12000),
     }).catch(() => null);
     if (!r?.ok) continue;
     try {
@@ -99,7 +100,7 @@ export async function POST(req) {
       const ranges = facts.clipStarts.map((a, i) => [a, facts.clipStarts[i + 1] ?? facts.duration]);
       const lost = ([a, b], cuts) => cuts.reduce((n, c) => n + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0) / Math.max(0.1, b - a);
       const cuts = r.cuts.filter(c => ranges.every(rg => lost(rg, [c]) < 0.6));
-      const trimOk = ranges.every(([a, b]) => r.trim.start < b - 0.5 && (r.trim.end == null || r.trim.end > a + 0.5));
+      const trimOk = ranges.every(([a, b]) => r.trim.start <= a + (b - a) * 0.6 && (r.trim.end == null || r.trim.end >= a + (b - a) * 0.4));
       if (cuts.length !== r.cuts.length || !trimOk) r = sanitize({ ...r, cuts, trim: trimOk ? r.trim : { start: 0, end: null } }, musicFiles);
     }
     // A saved brand colour is the default caption colour, unless the creator named another colour.
@@ -197,7 +198,9 @@ Return ONLY JSON: {"recipe": {...all fields...}, "summary": "...", "unsupported"
     catch { j = parse(await generate(ask + "\nReturn strictly valid JSON: double-quoted keys, no comments, no trailing commas.")); }
     const recipe = sanitize(j.recipe || j, musicFiles);
     const notes = (Array.isArray(j.unsupported) ? j.unsupported : []).map(x => String(x).slice(0, 200)).slice(0, 6);
-    return finish(recipe, notes, { summary: String(j.summary || "").slice(0, 300) });
+    // A cleaned-up MP3 has no picture: the AI's one-line summary sometimes still promises zooms and captions.
+    const audioOnly = facts && !facts.hasVideo && output === "audio";
+    return finish(recipe, notes, { summary: audioOnly ? "I'll clean up your MP3 and give it back as audio, ready to use." : String(j.summary || "").slice(0, 300) });
   } catch (e) {
     console.error("edit plan error", e?.message);
     const { recipe, notes } = fromKeywords(prompt, musicFiles, prev);
