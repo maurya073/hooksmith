@@ -9,7 +9,6 @@ export async function GET(req) {
     configured: configured(),
     connected,
     username: connected ? s.username : null,
-    type: connected ? s.type : null,
     expires: connected ? s.expires : null,
   });
 }

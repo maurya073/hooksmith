@@ -62,13 +62,13 @@ Notes:
 
 ## Connecting an Instagram account
 
-The "Your Instagram" section has a Connect Instagram button. It uses Meta's "Instagram API with Instagram login", so no Facebook Page is needed. The account must be a professional (Business or Creator) account.
+The "Your Instagram" section has a Connect Instagram button. It uses Meta's "Instagram API with Unified Login", so no Facebook Page is needed. The account must be a professional (Business or Creator) account.
 
 1. Go to developers.facebook.com, create an app, and add the Instagram product (use case: manage messaging and content on Instagram).
-2. In the app's Instagram settings, open "API setup with Instagram login" and copy the **Instagram app ID** and **Instagram app secret**. These are not the same as the main Meta app ID and secret.
-3. Under "Set up Instagram business login", add this as a valid redirect URL, exactly: `https://YOUR-SITE.vercel.app/api/instagram/callback` (for local testing also `http://localhost:3000/api/instagram/callback`).
-4. In App roles, add the Instagram account as an Instagram Tester, then accept the invite in the Instagram app (Settings > Apps and websites > Tester invites). While the app is in development mode, only accounts with a role can connect.
-5. In Vercel (Settings > Environment Variables) add `IG_APP_ID` and `IG_APP_SECRET`. Never put the secret in the browser or in chat. Redeploy with a new commit.
+2. In the app's Instagram settings, open "API setup with Unified login" (the app needs a business portfolio), click Create new configuration, then Use this configuration. The app ID and secret are the main ones from App settings > Basic.
+3. Under Redirect URL on the same page, save this, exactly: `https://YOUR-SITE.vercel.app/api/instagram/callback` (for local testing also `http://localhost:3000/api/instagram/callback`).
+4. In App roles, add the Instagram account as an Instagram Tester (or give the person a role on the app), then accept the invite in the Instagram app (Settings > Apps and websites > Tester invites). While the app is in development mode, only accounts with a role can connect.
+5. In Vercel (Settings > Environment Variables) add `META_APP_ID`, `META_APP_SECRET` and `IG_CONFIG_ID` (the number after `config_id=` in the Login URL). Never put the secret in the browser or in chat. Redeploy with a new commit.
 6. Open the site and click Connect Instagram, then approve on Instagram.
 
 Notes:
