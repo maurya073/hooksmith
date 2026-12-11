@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import IdeaCard from "./IdeaCard";
 import Bars from "./Bars";
 import Footage from "./Footage";
-import InstagramPanel from "./InstagramPanel";
+import Link from "next/link";
 
 const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","E-commerce brand","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool","Content creator"];
 const TOP = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Real estate agent","Boutique or online shop","E-commerce brand","Coach or tutor","Content creator"];
@@ -46,7 +46,7 @@ export default function Studio({ stats }) {
       <main className="wrap">
         <div className="top">
           <div className="logo"><i>H</i>Hooksmith</div>
-          <span className="badge">Built on {stats.reels} analysed Reels</span>
+          <nav className="nav"><Link href="/" className="on">Ideas</Link><Link href="/instagram">Instagram</Link><span className="badge">Built on {stats.reels} analysed Reels</span></nav>
         </div>
 
         <motion.section className="hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}>
@@ -112,8 +112,6 @@ export default function Studio({ stats }) {
             </AnimatePresence>
           </section>
         </div>
-
-        <InstagramPanel />
 
         <Footage ideas={res?.ideas} />
 

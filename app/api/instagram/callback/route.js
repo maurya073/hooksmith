@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { configured, redirectUri, seal, GRAPH, COOKIE, STATE_COOKIE } from "@/lib/instagram";
 
 function back(req, code) {
-  const u = new URL("/", req.url); u.searchParams.set("ig", code);
+  const u = new URL("/instagram", req.url); u.searchParams.set("ig", code);
   const res = NextResponse.redirect(u);
   res.cookies.set(STATE_COOKIE, "", { path: "/", maxAge: 0 });
   return res;
