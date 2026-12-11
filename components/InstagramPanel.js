@@ -36,7 +36,7 @@ export default function InstagramPanel() {
         <motion.div className="file" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 460 }}>
           {s.connected ? (
             <>
-              <div className="fmeta"><b style={{ textTransform: "none" }}>@{s.username}</b><span>{String(s.type || "").replace("_", " ").toLowerCase()} account · connected until {new Date(s.expires).toLocaleDateString()}</span></div>
+              <div className="fmeta"><b style={{ textTransform: "none" }}>@{s.username}</b><span>Instagram account · connected until {new Date(s.expires).toLocaleDateString()}</span></div>
               <button className="pbtn" type="button" onClick={disconnect}>Disconnect</button>
             </>
           ) : s.configured ? (
@@ -45,7 +45,7 @@ export default function InstagramPanel() {
               <a className="pbtn" href="/api/instagram/login" style={{ textAlign: "center", textDecoration: "none" }}>Connect Instagram</a>
             </>
           ) : (
-            <div className="fmeta"><b>Not set up yet</b><span>Add IG_APP_ID and IG_APP_SECRET in your hosting settings (see the README), then reload.</span></div>
+            <div className="fmeta"><b>Not set up yet</b><span>Add META_APP_ID, META_APP_SECRET and IG_CONFIG_ID in your hosting settings (see the README), then reload.</span></div>
           )}
         </motion.div>
       )}

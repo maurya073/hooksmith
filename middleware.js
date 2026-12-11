@@ -10,7 +10,8 @@ export async function middleware(req){
   const pw=process.env.HOOKSMITH_PASSWORD;
   if(!pw) return NextResponse.next();           // no password set: open (fine for local use only)
   const { pathname } = req.nextUrl;
-  if(pathname==="/login" || pathname==="/api/login") return NextResponse.next();
+  // Public pages Meta must be able to open for app review.
+  if(pathname==="/login" || pathname==="/api/login" || pathname==="/privacy" || pathname==="/terms" || pathname==="/data-deletion") return NextResponse.next();
   const ok = req.cookies.get("hs_auth")?.value === await token(pw);
   if(ok) return NextResponse.next();
   if(pathname.startsWith("/api/")) return NextResponse.json({error:"Not signed in"},{status:401});
