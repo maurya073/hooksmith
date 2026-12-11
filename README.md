@@ -10,8 +10,7 @@ A hosted studio that writes six Reel scripts for any small business, shows a 25 
 - Library charts built from lib/library.js (50 Reels, views as of 4 Dec 2026).
 
 ## What is NOT in this version
-- Instagram login, reading your Reels' views, and posting (needs a Meta developer app and Meta App Review for other accounts).
-- Editing your own MP4 and MP3 (needs a server with FFmpeg, not Vercel). Uploading them works: see "Uploading your MP4 and MP3 files" below.
+- Reading your Reels' views and posting to Instagram. Connecting an account is in (see below); other people's accounts need Meta App Review.
 - A spending cap. Set a budget limit in your fal.ai account, and keep the password on.
 - A database. Nothing is saved between visits. Add Supabase when you want saved scripts and clips.
 
@@ -59,6 +58,42 @@ Notes:
 - The free Supabase plan limits each file (about 50 MB). Check your current limit in Supabase under Storage settings, and set `MAX_UPLOAD_MB` to match.
 - Without Supabase keys, `npm run dev` saves files in a local `uploads` folder for testing. Production shows a setup message instead.
 - Tested locally (upload, list, play, delete, size and type checks). The Supabase path has not been tested against a real project yet.
+
+
+
+## Editing your footage with a prompt (free)
+
+Press **Edit** on any uploaded video or MP3 and say what you want, like you would tell an editor:
+*Edit it like a pro*, or *cut the boring bits, punchy colours, zooms, bold pink captions*, or *change the words: a funny voiceover by a woman about this kitchen hack*.
+
+First Hooksmith **listens to the clip** (what is said and when) and **looks at it** (for example text already burned in). Then it shows a plain-words plan. Press **Looks good, edit it**; afterwards you get a **What changed** list, a **Compare with the original** view, Download and Save. Type a follow-up ("cooler colours", "change the music") to adjust it.
+
+What it can do:
+- Cuts: pauses (from silence and from gaps between spoken words, so it works with music underneath), "um/uh" and stutters, and parts the AI picks from the transcript (bad takes, repeats, rambling). Trim, maximum length, speed.
+- Picture: vertical 9:16 or square (crop or blurred background), punch-in zooms on new sentences, colour looks (warm, cool, bright, punchy, cinematic, black and white, vintage, moody), blurring old burned-in captions.
+- Words: captions in 3 styles with colour, size and position; hook text; **a new AI voiceover** (6 free Gemini voices) that replaces the words, with captions that follow it.
+- Sound: music from your uploaded MP3s (quieter while someone talks), Instagram loudness.
+- Editor touches: start with the strongest moment (cold open), camera moves (punch-ins, slow push-ins, shake on key words), whip, flash or zoom transitions, key words highlighted in the captions, sound effects (whoosh, pop, bass hit, made for Hooksmith in `public/sfx`), end card, progress bar, stock B-roll from Pixabay, and face tracking when turning a wide video vertical (free in-browser face detector).
+- The AI watches the video first (a tiny silent copy goes to the free Gemini API) and writes shot notes: what happens when, where the important thing is, the payoff moment. The edit uses them: zooms aim at what matters, a build-up (riser, music drop, hit, zoom) lands on the payoff, red circles point at things, pop-up emoji react to moments (Noto Emoji art, Apache 2.0), speed ramps rush boring stretches or slow down the payoff.
+- Built-in music in `public/music` (upbeat, chill, dramatic), composed in code for Hooksmith, so free to use. Cuts and zooms snap to its beat. Your own MP3s are only used when you ask for them.
+- Studio voice (noise removal, EQ, compression), kinetic captions (words pop in one by one), and a cap on sound effects so it doesn't feel overdone.
+- Several takes into one Reel: tick **Join** on 2 to 6 clips in the order they should play, then **Edit them together**. Each clip is fitted to the first clip's shape (a different shape sits on a blurred copy of itself), each is listened to on its own (so one can be Hindi and one English), and the edit keeps part of every clip.
+- **Your brand**: a business name, brand colour and logo, saved in the browser. Every edit puts the logo small in the corner and big on the end card, and uses the colour for captions, hook text and the progress bar (unless the prompt names another colour; "no logo" leaves it out).
+- Hindi: captions as spoken, in Hindi letters (Devanagari), or Hinglish (Hindi in English letters, how most Indian Reels caption). Ask for "Hinglish captions" or "captions in Hindi". A voiceover can be written in Hindi too.
+- When a free AI limit runs out, the next free service takes over: planning moves from Gemini to Groq, and the AI voice to Groq's Orpheus voice. Orpheus needs the Groq account's admin to accept its terms once at console.groq.com/playground?model=canopylabs%2Forpheus-v1-english; until then the voice falls back to a "try again in a minute" message.
+- **Make 3 versions**: the same edit as Calm and clean, Energetic and Playful, to pick from.
+- MP3s: turn them into a captioned vertical video with a sound wave, or get back a cleaned-up MP3.
+
+Not possible for free: replacing the person or their face, changing the scene, generating new footage. The plan says so when asked.
+
+How it stays free:
+- The editing runs **inside the browser** with ffmpeg.wasm (FFmpeg compiled for the web). No render server. A 30 to 60 second clip takes well under a minute on a laptop; phones may be slow.
+- `GEMINI_API_KEY` (free, aistudio.google.com/apikey) plans the edit, looks at 3 small stills, and makes the AI voiceover. The AI can only fill in the fields in `lib/recipe.js`; it never writes FFmpeg commands. Without a key, simple keyword rules read the request.
+- `PIXABAY_API_KEY` (free, pixabay.com/api/docs) finds stock B-roll clips. Optional. `PEXELS_API_KEY` also works if you have one (Pexels paused new keys).
+- `GROQ_API_KEY` (free, console.groq.com/keys) turns speech into words with timings for captions and smart cuts. Only a small audio file is sent, not the video.
+- Data note: free AI tiers may use what you send to improve their models. Demo with your own or sample footage, not private client videos.
+
+Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allowed edits), `lib/editor.js` (the in-browser editor), `app/api/edits/plan`, `transcribe`, `voice` and `broll`. Fonts in `public/fonts` are Anton and Poppins (SIL Open Font License). `public/ffmpeg` holds an unchanged copy of the ffmpeg.wasm worker (MIT); copy it again if you upgrade `@ffmpeg/ffmpeg`.
 
 ## Connecting an Instagram account
 

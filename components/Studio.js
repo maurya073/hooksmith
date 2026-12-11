@@ -101,7 +101,7 @@ export default function Studio({ stats }) {
 
         <InstagramPanel />
 
-        <Footage />
+        <Footage ideas={res?.ideas} />
 
         <section className="sec">
           <h2>What the Hook Library says</h2>
