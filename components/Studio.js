@@ -7,6 +7,7 @@ import Footage from "./Footage";
 import InstagramPanel from "./InstagramPanel";
 
 const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","E-commerce brand","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool","Content creator"];
+const TOP = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Real estate agent","Boutique or online shop","E-commerce brand","Coach or tutor","Content creator"];
 const GOALS = [["bookings","Bookings"],["walk-ins","Walk-ins"],["sales","Sales"],["followers","Followers"]];
 const CAMS = [["owner","Owner"],["staff","Staff"],["none","Nobody (hands/product)"]];
 const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
@@ -14,6 +15,7 @@ const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
 export default function Studio({ stats }) {
   const [kind, setKind] = useState("");
   const [other, setOther] = useState(false);
+  const [more, setMore] = useState(false);
   const kindRef = useRef(null);
   const [biz, setBiz] = useState("");
   const [aud, setAud] = useState("");
@@ -44,7 +46,7 @@ export default function Studio({ stats }) {
       <main className="wrap">
         <div className="top">
           <div className="logo"><i>H</i>Hooksmith</div>
-          <span className="badge">Studio · {stats.reels} Reels in the Library</span>
+          <span className="badge">Built on {stats.reels} analysed Reels</span>
         </div>
 
         <motion.section className="hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}>
@@ -57,8 +59,9 @@ export default function Studio({ stats }) {
             <label className="l" htmlFor="kind">Type of business</label>
             <input id="kind" ref={kindRef} className="inp" value={kind} onChange={e => { setKind(e.target.value); setOther(false); }} placeholder={other ? "Type your business here, for example: mobile car wash" : "Type any business, or pick one"} />
             <div className="chips small" style={{ marginTop: 8 }}>
-              {KINDS.map(k => <button type="button" key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
+              {(more || (kind && !TOP.includes(kind) && KINDS.includes(kind)) ? KINDS : TOP).map(k => <button type="button" key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
               <button type="button" className="chip" aria-pressed={other} onClick={() => { setKind(""); setOther(true); setTimeout(() => kindRef.current?.focus(), 0); }}>Other</button>
+              {!(more || (kind && !TOP.includes(kind) && KINDS.includes(kind))) && <button type="button" className="chip more" onClick={() => setMore(true)}>More types +{KINDS.length - TOP.length}</button>}
             </div>
             <label className="l" htmlFor="biz">Business name (optional)</label>
             <input id="biz" className="inp" value={biz} onChange={e => setBiz(e.target.value)} placeholder="e.g. Maple Street Bakery" />
@@ -68,8 +71,10 @@ export default function Studio({ stats }) {
             <div className="chips">{GOALS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={goal === v} onClick={() => setGoal(v)}>{l}</button>)}</div>
             <label className="l">Who is on camera</label>
             <div className="chips">{CAMS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={cam === v} onClick={() => setCam(v)}>{l}</button>)}</div>
-            <label className="l">AI clip model</label>
-            <div className="chips">{MODELS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={model === v} onClick={() => setModel(v)}>{l}</button>)}</div>
+            <details className="adv">
+              <summary>Sample clip model: {MODELS.find(m => m[0] === model)?.[1]}</summary>
+              <div className="chips" style={{ marginTop: 8 }}>{MODELS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={model === v} onClick={() => setModel(v)}>{l}</button>)}</div>
+            </details>
             <button className="cta" disabled={busy}>{busy ? "Writing six ideas..." : "Write my ideas"}</button>
             {err && <div className="err">{err}</div>}
             <p className="note">Clips cost money per second. Start with the cheaper models and make clips only for scripts you like.</p>
@@ -90,9 +95,18 @@ export default function Studio({ stats }) {
                 </motion.div>
               )}
               {!busy && !res && (
-                <motion.div key="empty" className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <b>Your ideas will show up here</b>
-                  Pick a business on the left and press Write my ideas.
+                <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div className="rhead"><h2>What you will get</h2><span>Example for a hair salon. Yours will be written for your business.</span></div>
+                  <div className="card best sample">
+                    <div className="ctop"><span className="tag hot">Story hook</span><span className="tag">Example</span><span className="ring"><b className="score">8.6</b><small>idea<br />rating</small></span></div>
+                    <p className="hookline">I fixed this haircut in 4 minutes. Watch the last second.</p>
+                    <div className="scenes">
+                      <div className="scene"><b>0-3s</b><p><em>Show</em>Close-up of an uneven fringe, then the scissors.</p></div>
+                      <div className="scene"><b>3-12s</b><p><em>Say</em>"A client came in with this. Here is what I changed."</p></div>
+                      <div className="scene"><b>12-20s</b><p><em>Show</em>The finished cut from three angles, with a booking line on screen.</p></div>
+                    </div>
+                    <div className="evid"><b>Why it should work:</b> story-style hooks have some of the highest median views in the Hook Library.</div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
