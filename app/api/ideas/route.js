@@ -28,7 +28,7 @@ export async function POST(req){
   }else{
     const prompt=`You write Instagram Reel ideas for small businesses. Business type: ${kind}. Business name: ${biz||"not given"}. Audience: ${aud||"not given"}. Goal: ${goal}. On camera: ${CAM[cam]}. Hook Library evidence (small sample, medians): ${libraryLine()}.
 Return ONLY a JSON array of exactly 6 objects that mix different hook types. Each object: {"title":string,"hookType":one of ${HOOKS.join(", ")},"textHook":string of at most 12 words shown on screen in the first 3 seconds,"spoken":string first spoken line or "None (music only)","scenes":[{"t":"0-3s","say":string,"show":string},{"t":"3-15s","say":string,"show":string},{"t":"15-25s","say":string,"show":string}],"videoPrompt":string prompt for an AI video model for a vertical 25 second clip with no on-screen text and no real person's likeness,"why":string one line}.
-Rules: specific to this exact business, filmable on a phone, plain words, no invented statistics, no fake testimonials. Each scene's "show" field describes what the camera sees in one or two sentences.`;
+Rules: specific to this exact business, filmable on a phone, plain words, no invented statistics, no fake testimonials. If the business type is "Content creator", the person is the brand: write ideas about their niche, their audience and their own on-camera voice, not about selling a product or a service. Each scene's "show" field describes what the camera sees in one or two sentences.`;
     try{
       const text=await generate(prompt);
       raw=extractJson(text);
