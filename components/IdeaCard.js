@@ -10,7 +10,7 @@ async function copy(text, set, label) {
   catch { set("Copy blocked"); }
 }
 
-export default function IdeaCard({ idea, index, model, canClip }) {
+export default function IdeaCard({ idea, index, model, canClip, preview }) {
   const [scene, setScene] = useState(-1);
   const [clip, setClip] = useState({ state: "idle", url: null, msg: "" });
   const [cp1, setCp1] = useState("Copy full script");
@@ -19,6 +19,7 @@ export default function IdeaCard({ idea, index, model, canClip }) {
   useEffect(() => () => clearTimeout(poll.current), []);
 
   async function makeClip() {
+    if (preview) return;
     setClip({ state: "making", url: null, msg: "Starting..." });
     try {
       const r = await fetch("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: idea.videoPrompt, model }) });
@@ -65,7 +66,7 @@ export default function IdeaCard({ idea, index, model, canClip }) {
         </div>
       </div>
       <div className="row">
-        <button className="pbtn go" type="button" disabled={clip.state === "making"} onClick={makeClip}>
+        <button className="pbtn go" type="button" disabled={preview || clip.state === "making"} title={preview ? "Works on your own ideas" : undefined} onClick={makeClip}>
           {clip.state === "making" ? clip.msg : clip.state === "ready" ? "Make another clip" : "Make AI clip"}
         </button>
         <button className="pbtn" type="button" onClick={() => copy(full, setCp1, "Copy full script")}>{cp1}</button>

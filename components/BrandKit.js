@@ -48,7 +48,7 @@ export default function BrandKit({ value, onChange }) {
       {open && (
         <div className="brandbody">
           <label>Business name<input className="inp" value={b.name || ""} maxLength={60} placeholder="e.g. Sunrise Café" onChange={e => save({ name: e.target.value })} /></label>
-          <label>Brand colour<span className="brandcol"><input type="color" value={b.color || "#ff4d8d"} onChange={e => save({ color: e.target.value })} />{b.color ? <button type="button" className="pbtn" onClick={() => save({ color: null })}>Remove</button> : <span className="hint">not set</span>}</span></label>
+          <label>Brand colour<span className="brandcol"><input type="color" value={b.color || "#3b82f6"} onChange={e => save({ color: e.target.value })} />{b.color ? <button type="button" className="pbtn" onClick={() => save({ color: null })}>Remove</button> : <span className="hint">not set</span>}</span></label>
           <label>Logo<span className="brandcol"><input type="file" accept="image/*" onChange={pickLogo} />{b.logo && <button type="button" className="pbtn" onClick={() => save({ logo: null })}>Remove</button>}</span></label>
           <span className="hint">Saved in this browser only. Captions use your colour unless you ask for another one; say “no logo” in a prompt to leave it out.</span>
           {msg && <div className="err">{msg}</div>}

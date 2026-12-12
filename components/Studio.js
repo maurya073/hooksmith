@@ -12,6 +12,25 @@ const GOALS = [["bookings","Bookings"],["walk-ins","Walk-ins"],["sales","Sales"]
 const CAMS = [["owner","Owner"],["staff","Staff"],["none","Nobody (hands/product)"]];
 const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
 
+
+const SAMPLE = {
+  id: "sample", title: "The 4-minute fix", hookType: "Story hook",
+  textHook: "I fixed this haircut in 4 minutes. Watch the last second.",
+  scenes: [
+    { t: "0-3s", say: "I fixed this haircut in 4 minutes.", show: "Close-up of an uneven fringe, then the scissors." },
+    { t: "3-12s", say: "A client came in with this. Here is what I changed.", show: "Quick cuts of the trim, with the timer on screen." },
+    { t: "12-20s", say: "Book a slot and I will do the same for you.", show: "The finished cut from three angles, with a booking line on screen." },
+  ],
+  videoPrompt: "Close-up of a hairdresser trimming an uneven fringe, then three angles of the finished cut, bright salon light, vertical 9:16.",
+  evidence: { text: "story-style hooks have some of the highest median views in the Hook Library." },
+  why: "A visible problem in the first second makes people stay for the fix.",
+  rating: { total: 8.6, parts: [
+    { label: "Hook strength", score: 3.6, max: 4, note: "a clear before and after promise" },
+    { label: "Fit with the Library", score: 2.8, max: 3, note: "story hooks do well" },
+    { label: "Easy to film", score: 2.2, max: 3, note: "one chair, one phone" },
+  ] },
+};
+
 export default function Studio({ stats }) {
   const [kind, setKind] = useState("");
   const [other, setOther] = useState(false);
@@ -97,16 +116,8 @@ export default function Studio({ stats }) {
               {!busy && !res && (
                 <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <div className="rhead"><h2>What you will get</h2><span>Example for a hair salon. Yours will be written for your business.</span></div>
-                  <div className="card best sample">
-                    <div className="ctop"><span className="tag hot">Story hook</span><span className="tag">Example</span><span className="ring"><b className="score">8.6</b><small>idea<br />rating</small></span></div>
-                    <p className="hookline">I fixed this haircut in 4 minutes. Watch the last second.</p>
-                    <div className="scenes">
-                      <div className="scene"><b>0-3s</b><p><em>Show</em>Close-up of an uneven fringe, then the scissors.</p></div>
-                      <div className="scene"><b>3-12s</b><p><em>Say</em>"A client came in with this. Here is what I changed."</p></div>
-                      <div className="scene"><b>12-20s</b><p><em>Show</em>The finished cut from three angles, with a booking line on screen.</p></div>
-                    </div>
-                    <div className="evid"><b>Why it should work:</b> story-style hooks have some of the highest median views in the Hook Library.</div>
-                  </div>
+                  <IdeaCard preview index={0} model={model} idea={SAMPLE} />
+                  <p className="note">This is a real example of one of the six cards. You also get a sample AI clip, a copy button for the script and the AI prompt, and a rating breakdown.</p>
                 </motion.div>
               )}
             </AnimatePresence>

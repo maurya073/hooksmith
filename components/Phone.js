@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 const GRADS = [
-  "linear-gradient(160deg,#3b1d5c,#ff4d8d)",
-  "linear-gradient(160deg,#16335c,#22d3b0)",
-  "linear-gradient(160deg,#4a1d3c,#7c5cff)",
+  "linear-gradient(160deg,#12305c,#3b82f6)",
+  "linear-gradient(160deg,#0f3a4a,#34d399)",
+  "linear-gradient(160deg,#0e3b52,#22d3ee)",
 ];
 
 // Plays a 25 second storyboard preview, or the real video when videoUrl is set.
