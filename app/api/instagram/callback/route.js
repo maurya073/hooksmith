@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { configured, redirectUri, seal, GRAPH, COOKIE, STATE_COOKIE } from "@/lib/instagram";
+import { configured, redirectUri, GRAPH, STATE_COOKIE } from "@/lib/instagram";
+import { saveConn } from "@/lib/igstore";
 
 function back(req, code) {
   const u = new URL("/instagram", req.url); u.searchParams.set("ig", code);
@@ -40,9 +41,7 @@ export async function GET(req) {
     if (!acct) throw new Error("no instagram account shared");
     const expires = Date.now() + (t.expires_in || 5184000) * 1000;
     const res = back(req, "connected");
-    res.cookies.set(COOKIE, seal({ token: t.access_token, id: acct.id, username: acct.username || acct.id, expires }), {
-      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: Math.floor((expires - Date.now()) / 1000),
-    });
+    await saveConn(res, { token: t.access_token, id: acct.id, username: acct.username || acct.id, expires });
     return res;
   } catch (e) {
     console.error("instagram connect error", e?.message);

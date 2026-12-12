@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 
+export async function GET(){ return NextResponse.json({team:!!process.env.HOOKSMITH_PASSWORD}); }
+
 export async function POST(req){
   const pw=process.env.HOOKSMITH_PASSWORD;
   if(!pw) return NextResponse.json({ok:true});

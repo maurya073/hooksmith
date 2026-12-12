@@ -207,3 +207,13 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 @media(max-width:560px){.nav .badge{display:none}}
 .note{margin-top:12px;font-size:13px;color:var(--muted)}
 .logo img{width:34px;height:34px;border-radius:10px;display:block;box-shadow:0 6px 24px rgba(59,130,246,.4)}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.cta.ghost{background:var(--panel-2);border:1px solid var(--line);box-shadow:none;margin-top:10px;color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:13px}
+.acct{display:inline-flex;align-items:center;gap:8px;margin-left:8px}
+.acct-mail{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+.acct button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}
+.acct button:hover{background:var(--panel-2)}
+@media(max-width:560px){.acct-mail{display:none}}
+.login .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,20,30,.88)}

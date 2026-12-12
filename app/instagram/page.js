@@ -1,5 +1,6 @@
 import Link from "next/link";
 import InstagramPanel from "@/components/InstagramPanel";
+import AccountMenu from "@/components/AccountMenu";
 
 export const metadata = { title: "Instagram | Hooksmith" };
 
@@ -10,7 +11,7 @@ export default function InstagramPage() {
       <main className="wrap">
         <div className="top">
           <Link href="/" className="logo" style={{ textDecoration: "none", color: "inherit" }}><img src="/logo.png" alt="" width="34" height="34" />Hooksmith</Link>
-          <nav className="nav"><Link href="/">Ideas</Link><Link href="/instagram" className="on">Instagram</Link></nav>
+          <nav className="nav"><Link href="/">Ideas</Link><Link href="/instagram" className="on">Instagram</Link><AccountMenu /></nav>
         </div>
         <InstagramPanel />
         <section className="sec">
