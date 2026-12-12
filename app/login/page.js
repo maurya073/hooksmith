@@ -13,7 +13,7 @@ export default function Login(){
       <div className="bg"><div className="orb a"/><div className="orb b"/></div>
       <div className="login">
         <form className="glass" onSubmit={go}>
-          <div className="logo" style={{marginBottom:18}}><i>H</i>Hooksmith</div>
+          <div className="logo" style={{marginBottom:18}}><img src="/logo.png" alt="" width="34" height="34" />Hooksmith</div>
           <label className="l" htmlFor="pw">Password</label>
           <input id="pw" className="inp" type="password" value={pw} onChange={e=>setPw(e.target.value)} autoFocus />
           {err && <div className="err">{err}</div>}

@@ -64,7 +64,7 @@ export default function Studio({ stats }) {
       <div className="bg"><div className="orb a" /><div className="orb b" /><div className="orb c" /></div>
       <main className="wrap">
         <div className="top">
-          <div className="logo"><i>H</i>Hooksmith</div>
+          <div className="logo"><img src="/logo.png" alt="" width="34" height="34" />Hooksmith</div>
           <nav className="nav"><Link href="/" className="on">Ideas</Link><Link href="/instagram">Instagram</Link><span className="badge">Built on {stats.reels} analysed Reels</span></nav>
         </div>
 

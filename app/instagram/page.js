@@ -9,7 +9,7 @@ export default function InstagramPage() {
       <div className="bg"><div className="orb a" /><div className="orb b" /></div>
       <main className="wrap">
         <div className="top">
-          <Link href="/" className="logo" style={{ textDecoration: "none", color: "inherit" }}><i>H</i>Hooksmith</Link>
+          <Link href="/" className="logo" style={{ textDecoration: "none", color: "inherit" }}><img src="/logo.png" alt="" width="34" height="34" />Hooksmith</Link>
           <nav className="nav"><Link href="/">Ideas</Link><Link href="/instagram" className="on">Instagram</Link></nav>
         </div>
         <InstagramPanel />
