@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { configured, redirectUri, GRAPH, STATE_COOKIE } from "@/lib/instagram";
+import { configured, igApp, redirectUri, GRAPH, STATE_COOKIE } from "@/lib/instagram";
 import { saveConn } from "@/lib/igstore";
 
 function back(req, code) {
@@ -9,56 +9,42 @@ function back(req, code) {
   return res;
 }
 
-async function getJson(url, label) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(label + " " + r.status + " " + (await r.text()).slice(0, 200));
-  return r.json();
+async function json(r, label) {
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error || j.error_type) throw new Error(label + " " + r.status + " " + JSON.stringify(j.error || j.error_message || j).slice(0, 200));
+  return j;
 }
 
+// Instagram sends the person back here with a one-time code.
 export async function GET(req) {
   if (!configured()) return back(req, "notconfigured");
   const q = new URL(req.url).searchParams;
   if (q.get("error")) return back(req, "denied");
-  const code = q.get("code");
+  // Instagram sometimes adds "#_" to the code; it is not part of it.
+  const code = (q.get("code") || "").replace(/#_$/, "");
   const state = q.get("state");
   if (!code || !state || state !== req.cookies.get(STATE_COOKIE)?.value) return back(req, "failed");
+  const { id, secret } = igApp();
   try {
-    // 1. code -> access token (Business Integration System User token), using the Meta app ID and secret
-    const u1 = new URL(GRAPH + "/oauth/access_token");
-    u1.searchParams.set("client_id", process.env.META_APP_ID);
-    u1.searchParams.set("client_secret", process.env.META_APP_SECRET);
-    u1.searchParams.set("redirect_uri", redirectUri(req));
-    u1.searchParams.set("code", code);
-    let t = await getJson(u1, "token");
-    // 1b. a user access token lasts about 2 hours: swap it for the 60-day one. System-user tokens refuse this; keep them as they are.
-    try {
-      const ux = new URL(GRAPH + "/oauth/access_token");
-      ux.searchParams.set("grant_type", "fb_exchange_token");
-      ux.searchParams.set("client_id", process.env.META_APP_ID);
-      ux.searchParams.set("client_secret", process.env.META_APP_SECRET);
-      ux.searchParams.set("fb_exchange_token", t.access_token);
-      const long = await getJson(ux, "long-token");
-      if (long.access_token) t = long;
-    } catch {}
-    // 2. which Instagram account did the person share?
-    const u2 = new URL(GRAPH + "/me/assigned_instagram_accounts");
-    u2.searchParams.set("fields", "id,username");
-    u2.searchParams.set("access_token", t.access_token);
-    let acct = null;
-    try { acct = (await getJson(u2, "accounts")).data?.[0] || null; }
-    catch { try { u2.searchParams.delete("fields"); acct = (await getJson(u2, "accounts-plain")).data?.[0] || null; } catch {} }
-    // 2b. with a user access token the Instagram account is found through the Facebook Page it is linked to.
-    if (!acct) {
-      const u3 = new URL(GRAPH + "/me/accounts");
-      u3.searchParams.set("fields", "instagram_business_account{id,username}");
-      u3.searchParams.set("access_token", t.access_token);
-      const pages = (await getJson(u3, "pages")).data || [];
-      acct = pages.map(p => p.instagram_business_account).find(Boolean) || null;
-    }
-    if (!acct) throw new Error("no instagram account shared");
-    const expires = Date.now() + (t.expires_in || 5184000) * 1000;
+    // 1. code -> short-lived token (about 1 hour)
+    const body = new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "authorization_code", redirect_uri: redirectUri(req), code });
+    const t1 = await json(await fetch("https://api.instagram.com/oauth/access_token", { method: "POST", body, cache: "no-store" }), "token");
+    const short = t1.access_token || t1.data?.[0]?.access_token;
+    if (!short) throw new Error("no token");
+    // 2. short -> long-lived token (60 days)
+    const u2 = new URL("https://graph.instagram.com/access_token");
+    u2.searchParams.set("grant_type", "ig_exchange_token");
+    u2.searchParams.set("client_secret", secret);
+    u2.searchParams.set("access_token", short);
+    const t2 = await json(await fetch(u2, { cache: "no-store" }), "long-token");
+    // 3. who is it? user_id is the Instagram professional account ID used for media, insights and posting.
+    const u3 = new URL(GRAPH + "/me");
+    u3.searchParams.set("fields", "user_id,username");
+    u3.searchParams.set("access_token", t2.access_token);
+    const me = await json(await fetch(u3, { cache: "no-store" }), "me");
+    const expires = Date.now() + (t2.expires_in || 5184000) * 1000;
     const res = back(req, "connected");
-    await saveConn(res, { token: t.access_token, id: acct.id, username: acct.username || acct.id, expires });
+    await saveConn(res, { token: t2.access_token, id: String(me.user_id || me.id), username: me.username || String(me.user_id || me.id), expires });
     return res;
   } catch (e) {
     console.error("instagram connect error", e?.message);

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { loadConn } from "@/lib/igstore";
 import { graph, reelInsights } from "@/lib/igapi";
 
-// The connected account's latest Reels with their numbers (instagram_basic + instagram_manage_insights).
+// The connected account's latest Reels with their numbers (instagram_business_basic + instagram_business_manage_insights).
 export async function GET(req) {
   const { conn } = await loadConn(req);
   if (!conn) return NextResponse.json({ error: "Connect Instagram first." }, { status: 401 });
