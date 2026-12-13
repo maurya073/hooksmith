@@ -217,3 +217,10 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .acct button:hover{background:var(--panel-2)}
 @media(max-width:560px){.acct-mail{display:none}}
 .login .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,20,30,.88)}
+/* Instagram: Reels with their numbers */
+.igreels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.igthumb{width:100%;aspect-ratio:9/16;max-height:280px;object-fit:cover;background:#000;border-radius:12px}
+.ignums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.ignums div{background:rgba(0,0,0,.22);border-radius:10px;padding:6px 8px}
+.ignums dt{font-size:11px;color:var(--muted)}
+.ignums dd{margin:0;font-weight:600;font-size:15px}
