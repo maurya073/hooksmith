@@ -1,8 +1,11 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/supabase/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { clerkOn } from "@/lib/clerk";
 
 export async function GET() {
-  const u = await currentUser();
-  const gate = !!(process.env.HOOKSMITH_PASSWORD || (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
-  return NextResponse.json({ gate, email: u?.email || null });
+  const clerk = clerkOn();
+  let email = null;
+  if (clerk) { try { const u = await currentUser(); email = u?.primaryEmailAddress?.emailAddress || u?.emailAddresses?.[0]?.emailAddress || null; } catch {} }
+  return NextResponse.json({ gate: clerk || !!process.env.HOOKSMITH_PASSWORD, clerk, email });
 }

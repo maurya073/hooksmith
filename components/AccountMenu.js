@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+
+const ClerkSignOut = dynamic(() => import("./ClerkSignOut"), { ssr: false });
 
 export default function AccountMenu() {
   const [me, setMe] = useState(null);
@@ -9,7 +12,7 @@ export default function AccountMenu() {
   return (
     <span className="acct">
       {me.email && <span className="acct-mail" title={me.email}>{me.email}</span>}
-      <button type="button" onClick={out}>Sign out</button>
+      {me.clerk && me.email ? <ClerkSignOut /> : <button type="button" onClick={out}>Sign out</button>}
     </span>
   );
 }

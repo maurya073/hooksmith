@@ -1,4 +1,6 @@
 import "./globals.css";
+import { ClerkProvider } from "@clerk/nextjs";
+import { clerkOn } from "@/lib/clerk";
 
 export const metadata = {
   title: "Hooksmith",
@@ -6,7 +8,7 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return (
+  const page = (
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,4 +18,5 @@ export default function RootLayout({ children }) {
       <body>{children}</body>
     </html>
   );
+  return clerkOn() ? <ClerkProvider signInUrl="/login" signUpUrl="/sign-up" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/">{page}</ClerkProvider> : page;
 }
