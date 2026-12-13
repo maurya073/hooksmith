@@ -7,7 +7,7 @@ import IgPost from "./IgPost";
 const NOTE = {
   connected: ["ok", "Instagram connected."],
   denied: ["err", "You cancelled the Instagram login."],
-  failed: ["err", "Instagram could not connect. Check that the account is a professional (Business or Creator) account, then try again."],
+  failed: ["err", "Instagram could not connect. Check the app ID, secret and redirect address, then try again."],
   notconfigured: ["err", "Instagram is not set up on this site yet."],
 };
 
@@ -49,7 +49,7 @@ export default function InstagramPanel() {
               <a className="pbtn" href="/api/instagram/login" style={{ textAlign: "center", textDecoration: "none" }}>Connect Instagram</a>
             </>
           ) : (
-            <div className="fmeta"><b>Not set up yet</b><span>Add IG_APP_ID and IG_APP_SECRET in your hosting settings (see the README), then reload.</span></div>
+            <div className="fmeta"><b>Not set up yet</b><span>Add META_APP_ID, META_APP_SECRET and IG_CONFIG_ID in your hosting settings (see the README), then reload.</span></div>
           )}
         </motion.div>
       )}

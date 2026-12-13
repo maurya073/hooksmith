@@ -4,7 +4,7 @@ import { loadConn } from "@/lib/igstore";
 import { graph } from "@/lib/igapi";
 import { mode, admin, BUCKET, validName } from "@/lib/storage";
 
-// Posting a Reel takes three calls (instagram_business_content_publish):
+// Posting a Reel takes three calls (instagram_content_publish):
 //   POST { name, caption }  -> Instagram starts downloading the video; returns a container id
 //   GET  ?container=ID      -> IN_PROGRESS until Instagram has processed it, then FINISHED
 //   POST { container }      -> publishes it; returns the Reel's link

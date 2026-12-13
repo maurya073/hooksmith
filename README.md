@@ -97,18 +97,17 @@ Files: `components/EditPanel.js` (the panel), `lib/recipe.js` (the menu of allow
 
 ## Connecting an Instagram account
 
-The Instagram page has a Connect Instagram button. It uses Meta's "Instagram API with Instagram Login": people sign in on Instagram itself, so no Facebook Page or business portfolio is needed. The account must be a professional (Business or Creator) account.
+The "Your Instagram" section has a Connect Instagram button. It uses Meta's "Instagram API with Unified Login", so no Facebook Page is needed. The account must be a professional (Business or Creator) account.
 
-1. Go to developers.facebook.com, open the app, and add the Instagram use case (manage messaging and content on Instagram).
-2. Open Use cases > Instagram > Customize > "API setup with Instagram login". Copy the Instagram app ID and Instagram app secret shown there (they are not the main app ID and secret).
-3. On the same page, under Business login settings, add this OAuth redirect URI, exactly: `https://YOUR-SITE.vercel.app/api/instagram/callback` (for local testing also `http://localhost:3000/api/instagram/callback`).
-4. In Permissions and features, add instagram_business_basic, instagram_business_manage_insights and instagram_business_content_publish.
-5. In App roles > Roles, add the Instagram account as an Instagram Tester, then accept the invite in the Instagram app (Settings > Apps and websites > Tester invites). While the app is in development mode, only accounts with a role can connect.
-6. In Vercel (Settings > Environment Variables) add `IG_APP_ID` and `IG_APP_SECRET`. Never put the secret in the browser or in chat. Redeploy.
-7. Open the site, go to Instagram, click Connect Instagram, and approve on Instagram.
+1. Go to developers.facebook.com, create an app, and add the Instagram product (use case: manage messaging and content on Instagram).
+2. In the app's Instagram settings, open "API setup with Unified login" (the app needs a business portfolio), click Create new configuration, then Use this configuration. The app ID and secret are the main ones from App settings > Basic.
+3. Under Redirect URL on the same page, save this, exactly: `https://YOUR-SITE.vercel.app/api/instagram/callback` (for local testing also `http://localhost:3000/api/instagram/callback`).
+4. In App roles, add the Instagram account as an Instagram Tester (or give the person a role on the app), then accept the invite in the Instagram app (Settings > Apps and websites > Tester invites). While the app is in development mode, only accounts with a role can connect.
+5. In Vercel (Settings > Environment Variables) add `META_APP_ID`, `META_APP_SECRET` and `IG_CONFIG_ID` (the number after `config_id=` in the Login URL). Never put the secret in the browser or in chat. Redeploy with a new commit.
+6. Open the site and click Connect Instagram, then approve on Instagram.
 
 Notes:
-- The login token lasts about 60 days. With accounts on, it is kept encrypted on the signed-in person's account; otherwise in an encrypted cookie in that browser.
-- After connecting, the Instagram page shows the latest Reels with their numbers and has Post a Reel. Posting needs Supabase storage, so Instagram can download the video.
+- The login token lasts about 60 days and is kept in an encrypted cookie in the browser that connected. It is not shared with teammates and there is no database yet. Another browser must connect again.
+- Posting, scheduling and refreshing the token are not built yet. Posting needs a public video link, so file storage comes first.
 - Connecting accounts you do not own needs Meta app review.
 - Not tested against a real Meta app yet. The login flow was checked locally up to the redirect to Instagram.
