@@ -7,7 +7,7 @@ async function token(pw){
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
 }
 // Pages that stay open: sign-in, and the three pages Meta must open for app review, plus icons.
-const PUBLIC = ["/login","/sign-up","/api/login","/privacy","/terms","/data-deletion","/logo.png","/icon.png","/apple-icon.png"];
+const PUBLIC = ["/login","/sign-up","/api/login","/api/instagram/callback","/privacy","/terms","/data-deletion","/logo.png","/icon.png","/apple-icon.png"];
 const isPublic = (p) => PUBLIC.includes(p) || p.startsWith("/login/") || p.startsWith("/sign-up/");
 
 const accounts = !!(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
