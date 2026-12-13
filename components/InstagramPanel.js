@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import IgReels from "./IgReels";
+import IgPost from "./IgPost";
 
 const NOTE = {
   connected: ["ok", "Instagram connected."],
@@ -12,6 +14,7 @@ const NOTE = {
 export default function InstagramPanel() {
   const [s, setS] = useState(null);
   const [note, setNote] = useState(null);
+  const [posted, setPosted] = useState(0);
 
   async function load() {
     try { setS(await (await fetch("/api/instagram/status")).json()); } catch { setS({ configured: false, connected: false }); }
@@ -28,9 +31,10 @@ export default function InstagramPanel() {
   }
 
   return (
+    <>
     <section className="sec">
       <h2>Your Instagram</h2>
-      <p>Connect a professional (Business or Creator) Instagram account. This is the first step toward scheduled posting.</p>
+      <p>Connect a professional (Business or Creator) Instagram account. Then you can see how your Reels did and post new ones from Hooksmith.</p>
       {note && <div className={note[0] === "ok" ? "demo" : "err"}>{note[1]}</div>}
       {s && (
         <motion.div className="file" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 460 }}>
@@ -50,5 +54,7 @@ export default function InstagramPanel() {
         </motion.div>
       )}
     </section>
+    {s?.connected && <><IgPost onPosted={() => setPosted(x => x + 1)} /><IgReels refresh={posted} username={s.username} /></>}
+    </>
   );
 }

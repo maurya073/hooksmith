@@ -16,7 +16,7 @@ export default function InstagramPage() {
         <InstagramPanel />
         <section className="sec">
           <h2 style={{ fontSize: 22 }}>What happens when you connect</h2>
-          <p>Hooksmith reads your account name now. Later it will read your posts and Reel results to tailor ideas, and publish a Reel only after you approve that exact Reel. It never sees your Instagram password, and you can disconnect any time.</p>
+          <p>Hooksmith reads your account name, your Reels and their results (views, reach, likes, comments, shares, saves). It posts a Reel only when you pick the video, write the caption and press Post to Instagram. It never sees your Instagram password, and you can disconnect any time.</p>
         </section>
       </main>
     </>
