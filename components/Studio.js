@@ -8,7 +8,6 @@ import Link from "next/link";
 import AccountMenu from "./AccountMenu";
 
 const KINDS = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Plumber or electrician","Real estate agent","Boutique or online shop","E-commerce brand","Dentist or clinic","Accountant or lawyer","Coach or tutor","Photographer or agency","Auto repair","Pet groomer","Florist","Bakery","Cleaning company","Landscaper","Beauty clinic","Wedding planner","Nail or lash studio","Software or AI tool","Content creator"];
-const TOP = ["Café or restaurant","Hair salon or barber","Gym or yoga studio","Real estate agent","Boutique or online shop","E-commerce brand","Coach or tutor","Content creator"];
 const GOALS = [["bookings","Bookings"],["walk-ins","Walk-ins"],["sales","Sales"],["followers","Followers"]];
 const CAMS = [["owner","Owner"],["staff","Staff"],["none","Nobody (hands/product)"]];
 const MODELS = [["wan","Wan 2.7"],["pixverse","PixVerse V6"],["veo","Veo 3.1"]];
@@ -32,11 +31,74 @@ const SAMPLE = {
   ] },
 };
 
+function KindPicker({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState(false);
+  const [active, setActive] = useState(0);
+  const listRef = useRef(null);
+
+  const q = typed ? value.trim().toLowerCase() : "";
+  const matches = q ? KINDS.filter(k => k.toLowerCase().includes(q)) : KINDS;
+  const exact = KINDS.some(k => k.toLowerCase() === q);
+  const options = matches.map(k => ({ label: k, value: k }));
+  if (q && !exact) options.push({ label: `Use "${value.trim()}"`, value: value.trim(), custom: true });
+
+  function show() { setOpen(true); setTyped(false); setActive(Math.max(0, KINDS.indexOf(value))); }
+  function pick(o) { onChange(o.value); setOpen(false); setTyped(false); }
+  function move(i) {
+    setActive(i);
+    listRef.current?.children[i]?.scrollIntoView({ block: "nearest" });
+  }
+
+  function onKey(e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) { show(); return; }
+      if (!options.length) return;
+      const d = e.key === "ArrowDown" ? 1 : -1;
+      move((active + d + options.length) % options.length);
+    } else if (e.key === "Enter") {
+      if (open && options[active]) { e.preventDefault(); pick(options[active]); }
+    } else if (e.key === "Escape") {
+      if (open) { e.preventDefault(); setOpen(false); }
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="combo">
+      <input id="kind" className="inp combo-inp" value={value} autoComplete="off"
+        role="combobox" aria-expanded={open} aria-controls="kind-list" aria-autocomplete="list"
+        aria-activedescendant={open && options[active] ? `kind-opt-${active}` : undefined}
+        placeholder="Search or pick a business type"
+        onChange={e => { onChange(e.target.value); setTyped(true); setOpen(true); setActive(0); }}
+        onClick={() => { if (!open) show(); }}
+        onFocus={() => { if (!open) show(); }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKey} />
+      <span className="combo-caret" aria-hidden="true">▾</span>
+      {open && (
+        <ul id="kind-list" className="combo-list" role="listbox" ref={listRef}>
+          {options.map((o, i) => (
+            <li key={o.custom ? "__custom" : o.value} id={`kind-opt-${i}`} role="option"
+              aria-selected={i === active}
+              className={"combo-opt" + (i === active ? " on" : "") + (o.custom ? " custom" : "") + (!o.custom && o.value === value ? " picked" : "")}
+              onMouseDown={e => e.preventDefault()}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => pick(o)}>
+              {o.label}
+            </li>
+          ))}
+          {!options.length && <li className="combo-empty">Start typing your business type</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function Studio({ stats }) {
   const [kind, setKind] = useState("");
-  const [other, setOther] = useState(false);
-  const [more, setMore] = useState(false);
-  const kindRef = useRef(null);
   const [biz, setBiz] = useState("");
   const [aud, setAud] = useState("");
   const [goal, setGoal] = useState("bookings");
@@ -77,12 +139,7 @@ export default function Studio({ stats }) {
         <div className="layout">
           <form className="glass rail" onSubmit={run}>
             <label className="l" htmlFor="kind">Type of business</label>
-            <input id="kind" ref={kindRef} className="inp" value={kind} onChange={e => { setKind(e.target.value); setOther(false); }} placeholder={other ? "Type your business here, for example: mobile car wash" : "Type any business, or pick one"} />
-            <div className="chips small" style={{ marginTop: 8 }}>
-              {(more || (kind && !TOP.includes(kind) && KINDS.includes(kind)) ? KINDS : TOP).map(k => <button type="button" key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
-              <button type="button" className="chip" aria-pressed={other} onClick={() => { setKind(""); setOther(true); setTimeout(() => kindRef.current?.focus(), 0); }}>Other</button>
-              {!(more || (kind && !TOP.includes(kind) && KINDS.includes(kind))) && <button type="button" className="chip more" onClick={() => setMore(true)}>More types +{KINDS.length - TOP.length}</button>}
-            </div>
+            <KindPicker value={kind} onChange={setKind} />
             <label className="l" htmlFor="biz">Business name (optional)</label>
             <input id="biz" className="inp" value={biz} onChange={e => setBiz(e.target.value)} placeholder="e.g. Maple Street Bakery" />
             <label className="l" htmlFor="aud">Who is it for?</label>
