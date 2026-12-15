@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
 import { HOOKS, libraryLine, evidenceFor, rate } from "@/lib/insights";
 import { demoIdeas } from "@/lib/demo";
+import { SOUNDS, MOODS, moodFor, soundsFor } from "@/lib/sounds";
 
 export const maxDuration = 60;
 
@@ -27,7 +28,7 @@ export async function POST(req){
     raw=demoIdeas(kind); demo=true;
   }else{
     const prompt=`You write Instagram Reel ideas for small businesses. Business type: ${kind}. Business name: ${biz||"not given"}. Audience: ${aud||"not given"}. Goal: ${goal}. On camera: ${CAM[cam]}. Hook Library evidence (small sample, medians): ${libraryLine()}.
-Return ONLY a JSON array of exactly 6 objects that mix different hook types. Each object: {"title":string,"hookType":one of ${HOOKS.join(", ")},"textHook":string of at most 12 words shown on screen in the first 3 seconds,"spoken":string first spoken line or "None (music only)","scenes":[{"t":"0-3s","say":string,"show":string},{"t":"3-15s","say":string,"show":string},{"t":"15-25s","say":string,"show":string}],"videoPrompt":string prompt for an AI video model for a vertical 25 second clip with no on-screen text and no real person's likeness,"why":string one line}.
+Return ONLY a JSON array of exactly 6 objects that mix different hook types. Each object: {"title":string,"hookType":one of ${HOOKS.join(", ")},"textHook":string of at most 12 words shown on screen in the first 3 seconds,"spoken":string first spoken line or "None (music only)","scenes":[{"t":"0-3s","say":string,"show":string},{"t":"3-15s","say":string,"show":string},{"t":"15-25s","say":string,"show":string}],"videoPrompt":string prompt for an AI video model for a vertical 25 second clip with no on-screen text and no real person's likeness,"why":string one line,"mood":one of ${MOODS.join(", ")} (the feeling of the Reel, used to pick a trending sound)}.
 Rules: specific to this exact business, filmable on a phone, plain words, no invented statistics, no fake testimonials. If the business type is "Content creator", the person is the brand: write ideas about their niche, their audience and their own on-camera voice, not about selling a product or a service. Each scene's "show" field describes what the camera sees in one or two sentences.`;
     try{
       const text=await generate(prompt);
@@ -45,9 +46,11 @@ Rules: specific to this exact business, filmable on a phone, plain words, no inv
       textHook:String(x.textHook||""), spoken:String(x.spoken||""), scenes,
       videoPrompt:String(x.videoPrompt||""), why:String(x.why||""),
     };
+    idea.mood=moodFor(idea.hookType,x.mood);
+    idea.sounds=soundsFor(idea.mood);
     idea.rating=rate(idea,!!aud,cam);
     idea.evidence=evidenceFor(idea.hookType,kind);
     return idea;
   }).sort((a,b)=>b.rating.total-a.rating.total);
-  return NextResponse.json({ideas,demo});
+  return NextResponse.json({ideas,demo,kind});
 }

@@ -168,7 +168,7 @@ export default function Studio({ stats }) {
               {!busy && res && (
                 <motion.div key={"r" + stamp} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <div className="rhead"><h2>Six ideas for {kind}</h2><span>Best rated first</span></div>
-                  <div className="cards">{res.ideas.map((idea, i) => <IdeaCard key={idea.id} idea={idea} index={i} model={model} />)}</div>
+                  <div className="cards">{res.ideas.map((idea, i) => <IdeaCard key={idea.id} idea={idea} index={i} model={model} kind={res.kind} />)}</div>
                 </motion.div>
               )}
               {!busy && !res && (

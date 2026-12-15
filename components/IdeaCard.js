@@ -4,13 +4,17 @@ import { motion } from "framer-motion";
 import Ring from "./Ring";
 import Phone from "./Phone";
 import Typed from "./Typed";
+import { nthSlot, fmtSlot, windowFor } from "@/lib/posttime";
+import { SOUNDS_AS_OF } from "@/lib/sounds";
 
 async function copy(text, set, label) {
   try { await navigator.clipboard.writeText(text); set("Copied"); setTimeout(() => set(label), 1400); }
   catch { set("Copy blocked"); }
 }
 
-export default function IdeaCard({ idea, index, model, canClip, preview }) {
+export default function IdeaCard({ idea, index, model, canClip, preview, kind }) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { if (kind) { const d = nthSlot(kind, index); setSlot(d ? fmtSlot(d) : null); } }, [kind, index]);
   const [scene, setScene] = useState(-1);
   const [clip, setClip] = useState({ state: "idle", url: null, msg: "" });
   const [cp1, setCp1] = useState("Copy full script");
@@ -73,6 +77,15 @@ export default function IdeaCard({ idea, index, model, canClip, preview }) {
         <button className="pbtn" type="button" onClick={() => copy(idea.videoPrompt, setCp2, "Copy AI video prompt")}>{cp2}</button>
       </div>
       {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
+      {(idea.sounds?.length > 0 || slot) && (
+        <div className="trend">
+          {idea.sounds?.length > 0 && <div><b>Trending sounds that match:</b>
+            <ul>{idea.sounds.map(s => <li key={s.title}><b>{s.title}</b> - {s.artist}{s.own ? " (original audio)" : ""}<span> {s.use}</span></li>)}</ul>
+            <small>Trending as of {SOUNDS_AS_OF}. Search the sound in Instagram's audio picker. If it is greyed out for business accounts, use an "original audio" sound or royalty-free music.</small>
+          </div>}
+          {slot && <div style={{ marginTop: 8 }}><b>Best time to post:</b> {slot}<br /><small>{windowFor(kind).why}. A general guide, not your own account's numbers.</small></div>}
+        </div>
+      )}
       <div className="evid"><b>In the Library:</b> {idea.evidence.text}{idea.why ? <><br />Why: {idea.why}</> : null}</div>
       <details><summary>Why this rating</summary>
         {idea.rating.parts.map(p => <div key={p.label}>{p.label}: <b>{p.score}/{p.max}</b> - {p.note}</div>)}

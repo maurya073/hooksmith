@@ -236,3 +236,9 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .ignums dd{margin:0;font-weight:600;font-size:15px}
 .capbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .capbar .l{margin-bottom:0}
+
+/* Trending sounds and post time */
+.trend{margin-top:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03);font-size:14px;line-height:1.5}
+.trend ul{margin:6px 0 6px 18px;padding:0}
+.trend li span{opacity:.7}
+.trend small{opacity:.65;display:block;margin-top:2px}
