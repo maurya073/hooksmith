@@ -162,6 +162,7 @@ export default function IgPost({ onPosted, username }) {
           {when === "now"
             ? <button className="pbtn go" type="button" onClick={post} disabled={busy || writing || !pick}>{busy ? "Posting…" : "Post to Instagram"}</button>
             : <button className="pbtn go" type="button" onClick={schedule} disabled={busy || writing || !pick || !jobReady}>{busy ? "Scheduling…" : "Schedule Reel"}</button>}
+          <button className="pbtn" type="button" disabled={busy} onClick={() => { setCaption(""); setCapErr(""); setPick(files?.[0]?.name || ""); setWhen("now"); setDate(""); setTime(""); setState("idle"); setMsg(""); setLink(""); setOkMsg(""); }}>Remove and start over</button>
           {okMsg && <div className="demo" style={{ margin: 0 }}>{okMsg}</div>}
           {busy && <span className="hint">{STEP[state]}</span>}
           {state === "done" && <div className="demo" style={{ margin: 0 }}>Posted.{link && <> <a href={link} target="_blank" rel="noreferrer">See it on Instagram</a></>}</div>}
