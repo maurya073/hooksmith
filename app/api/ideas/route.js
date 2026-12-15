@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { provider, hasKey, generate } from "@/lib/llm";
+import { provider, hasKey, generate, isJsonArray } from "@/lib/llm";
 import { HOOKS, libraryLine, evidenceFor, rate } from "@/lib/insights";
 import { demoIdeas } from "@/lib/demo";
 
@@ -27,10 +27,10 @@ export async function POST(req){
     raw=demoIdeas(kind); demo=true;
   }else{
     const prompt=`You write Instagram Reel ideas for small businesses. Business type: ${kind}. Business name: ${biz||"not given"}. Audience: ${aud||"not given"}. Goal: ${goal}. On camera: ${CAM[cam]}. Hook Library evidence (small sample, medians): ${libraryLine()}.
-Return ONLY a JSON array of exactly 6 objects that mix different hook types. Each object: {"title":string,"hookType":one of ${HOOKS.join(", ")},"textHook":string of at most 12 words shown on screen in the first 3 seconds,"spoken":string first spoken line or "None (music only)","scenes":[{"t":"0-3s","say":string,"show":string},{"t":"3-15s","say":string,"show":string},{"t":"15-25s","say":string,"show":string}],"videoPrompt":string prompt for an AI video model for a vertical 25 second clip with no on-screen text and no real person's likeness,"why":string one line}.
-Rules: specific to this exact business, filmable on a phone, plain words, no invented statistics, no fake testimonials. If the business type is "Content creator", the person is the brand: write ideas about their niche, their audience and their own on-camera voice, not about selling a product or a service. Each scene's "show" field describes what the camera sees in one or two sentences.`;
+Return ONLY a JSON array of exactly 6 objects that mix different hook types. Each object: {"title":string,"hookType":one of ${HOOKS.join(", ")},"textHook":string of at most 12 words shown on screen in the first 3 seconds,"spoken":string first spoken line or "None (music only)","scenes":[{"t":"0-3s","say":string,"show":string},{"t":"3-18s","say":string,"show":string},{"t":"18-30s","say":string,"show":string}],"videoPrompt":string prompt for an AI video model for a vertical 25 second clip with no on-screen text and no real person's likeness,"why":string one line}.
+Rules: specific to this exact business, filmable on a phone, plain words, no invented statistics, no fake testimonials. If the business type is "Content creator", the person is the brand: write ideas about their niche, their audience and their own on-camera voice, not about selling a product or a service. Each scene's "show" field describes what the camera sees in one or two sentences. The Reel is 30 seconds long and the "say" lines are its whole voiceover, so they must fill that time when read at a natural pace (about 3.5 words per second, about 105 words in all): scene 1 "say" is 8 to 11 words (the spoken hook), scene 2 "say" is 55 to 62 words (the story: the problem, what the business does about it, a concrete detail or two), scene 3 "say" is 35 to 40 words (the payoff and a clear call to action). Write it the way a person talks to a friend: full flowing sentences, not a list of slogans.`;
     try{
-      const text=await generate(prompt);
+      const text=await generate(prompt,{check:isJsonArray});
       raw=extractJson(text);
     }catch(e){
       console.error("ideas error",e?.message);

@@ -1,58 +1,61 @@
+import { MAX, HOSTS, search, pixabay, pexels, hasStock, topicScore, cleanNeed } from "@/lib/stock";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-// Free stock B-roll. Uses Pixabay (pixabay.com/api/docs, free key) or Pexels (pexels.com/api) if a key is set.
+// Free stock B-roll (Pixabay and/or Pexels, see lib/stock.js).
 // The clip is passed through this server because the browser editor needs the raw bytes.
-const MAX = 4 * 1024 * 1024; // hosting limit for one response
-const NEED = "Stock B-roll needs a free PIXABAY_API_KEY in the settings (pixabay.com/api/docs).";
+const NEED = "Stock B-roll needs a free PIXABAY_API_KEY or PEXELS_API_KEY in the settings.";
 
 const err = (error, status) => Response.json({ error }, { status });
 
-async function pixabay(key, query) {
-  const r = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(query)}&safesearch=true&per_page=10`);
-  if (r.status === 400 || r.status === 401 || r.status === 403) throw Object.assign(new Error("The Pixabay key was not accepted."), { status: 401 });
-  if (r.status === 429) throw Object.assign(new Error("The free stock-video limit is used up for now."), { status: 429 });
-  if (!r.ok) throw Object.assign(new Error("Could not search stock videos."), { status: 502 });
-  const hits = (await r.json()).hits || [];
-  return hits
-    .filter(h => h.duration >= 2 && h.duration <= 40)
-    .map(h => {
-      const sizes = ["small", "tiny", "medium"].map(k => h.videos?.[k]).filter(f => f?.url && (!f.size || f.size <= MAX) && Math.min(f.width, f.height) >= 360);
-      return sizes[0] ? { link: sizes[0].url, credit: h.user || "Pixabay", page: h.pageURL, dur: h.duration, source: "Pixabay" } : null;
-    })
-    .filter(Boolean);
-}
-
-async function pexels(key, query, orientation) {
-  const r = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=${orientation}&size=small&per_page=8`, { headers: { Authorization: key } });
-  if (r.status === 401 || r.status === 403) throw Object.assign(new Error("The Pexels key was not accepted."), { status: 401 });
-  if (r.status === 429) throw Object.assign(new Error("The free stock-video limit is used up for now."), { status: 429 });
-  if (!r.ok) throw Object.assign(new Error("Could not search stock videos."), { status: 502 });
-  return ((await r.json()).videos || [])
-    .filter(v => v.duration >= 2 && v.duration <= 40)
-    .flatMap(v => (v.video_files || [])
-      .filter(f => f.file_type === "video/mp4" && Math.min(f.width || 0, f.height || 0) >= 360 && Math.max(f.width || 0, f.height || 0) <= 1280)
-      .sort((a, c) => a.width * a.height - c.width * c.height).slice(0, 1)
-      .map(f => ({ link: f.link, credit: v.user?.name || "Pexels", page: v.url, dur: v.duration, source: "Pexels" })));
+async function pass(o) {
+  const f = await fetch(o.link).catch(() => null);
+  if (!f?.ok) return null;
+  const buf = Buffer.from(await f.arrayBuffer());
+  if (buf.length > MAX) return null;
+  return new Response(buf, { headers: { "Content-Type": "video/mp4", "Cache-Control": "no-store", "X-Source": o.source || "", "X-Credit": encodeURIComponent(o.credit || ""), "X-Page": o.page || "" } });
 }
 
 export async function POST(req) {
-  const pix = process.env.PIXABAY_API_KEY, pex = process.env.PEXELS_API_KEY;
-  if (!pix && !pex) return err(NEED, 503);
+  if (!hasStock()) return err(NEED, 503);
   const b = await req.json().catch(() => ({}));
+
+  // A Reel whose clips were already picked (by /api/reels/clips) asks for that exact file.
+  if (b.link) {
+    let u; try { u = new URL(String(b.link)); } catch { return err("Bad clip address.", 400); }
+    if (u.protocol !== "https:" || !HOSTS.includes(u.hostname)) return err("Clips only come from the stock sites.", 400);
+    return (await pass({ link: u.href, page: String(b.page || "").slice(0, 300), source: String(b.source || "").slice(0, 20), credit: String(b.credit || "").slice(0, 80) })) || err("Could not download that clip.", 502);
+  }
+
   const query = String(b.query || "").replace(/[^\p{L}\p{N} -]/gu, " ").trim().slice(0, 40);
   if (!query) return err("No search words.", 400);
   const orientation = b.orientation === "landscape" ? "landscape" : b.orientation === "square" ? "square" : "portrait";
   let options;
-  try { options = pix ? await pixabay(pix, query) : await pexels(pex, query, orientation); }
-  catch (e) { return err(e.message, e.status || 502); }
-  options.sort((a, c) => a.dur - c.dur);
+  try {
+    // The footage editor's B-roll: one site (Pixabay when it has a key, as before). Reels: both.
+    const pix = process.env.PIXABAY_API_KEY, pex = process.env.PEXELS_API_KEY;
+    options = b.best ? await search(query, { orientation }) : pix ? await pixabay(pix, query) : await pexels(pex, query, orientation);
+  } catch (e) { return err(e.message, e.status || 502); }
+  // Reels want the best match (the stock site's own order); the editor's B-roll wants the shortest clip.
+  if (!b.best) options.sort((a, c) => a.dur - c.dur);
+  // A Reel sends its business words (e.g. hair, salon, barber): a clip must be tagged with one of them,
+  // or it is off-topic (a waterfall for "spraying water", a sunset for "morning rush").
+  const need = cleanNeed(b.need);
+  if (need.length) {
+    const score = topicScore(need);
+    options = options.filter(o => score(o) > 0).sort((a, c) => score(c) - score(a));   // stable: keeps the site's order within a score
+    if (!options.length) return err(`No on-topic stock clip for “${query}”.`, 404);
+  }
+  // A Reel sends the clips it already uses, so each shot gets a different one, but only from the search's
+  // best 6 (or any that passed the tag check): past that, stock sites return off-topic clips, and a repeated good clip beats a wrong one.
+  const avoid = new Set((Array.isArray(b.avoid) ? b.avoid : []).slice(0, 40).map(String));
+  const fresh = (need.length ? options : options.slice(0, 6)).filter(o => !avoid.has(o.page));
+  if (fresh.length) options = [...fresh, ...options.filter(o => !fresh.includes(o))];
+  else if (need.length && avoid.size) return err(`Every on-topic clip for “${query}” is used already.`, 404);   // the Reel then tries a broader search
   for (const o of options.slice(0, 4)) {
-    const f = await fetch(o.link).catch(() => null);
-    if (!f?.ok) continue;
-    const buf = Buffer.from(await f.arrayBuffer());
-    if (buf.length > MAX) continue;
-    return new Response(buf, { headers: { "Content-Type": "video/mp4", "Cache-Control": "no-store", "X-Source": o.source, "X-Credit": encodeURIComponent(o.credit), "X-Page": o.page } });
+    const r = await pass(o);
+    if (r) return r;
   }
   return err(`No small stock clip found for “${query}”.`, 404);
 }

@@ -22,14 +22,13 @@ export async function POST(req) {
     for (let i = 0; i < words.length; i += 150) {
       const part = words.slice(i, i + 150);
       const ask = `${HOW[to]}. Keep punctuation attached to its word. You get ${part.length} words as a JSON array; return ONLY a JSON array of exactly ${part.length} strings, one for each word, in the same order.\n${JSON.stringify(part)}`;
-      let got = null;
-      for (let tries = 0; tries < 2 && !got; tries++) {
-        const t = await generate(ask);
-        try {
-          const j = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
-          if (Array.isArray(j) && j.length === part.length) got = j.map((x, k) => String(x || "").trim().slice(0, 40) || part[k]);
-        } catch {}
-      }
+      // An answer with the wrong number of words goes to the next AI model.
+      const read = t => {
+        const j = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
+        if (!Array.isArray(j) || j.length !== part.length) throw new Error(`${j?.length} words back for ${part.length}`);
+        return j.map((x, k) => String(x || "").trim().slice(0, 40) || part[k]);
+      };
+      const got = await generate(ask, { check: read, budget: 25000 }).then(read).catch(() => null);
       out.push(...(got || part));   // a part that will not line up keeps its original words
     }
     return NextResponse.json({ words: out });

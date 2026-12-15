@@ -4,13 +4,14 @@ import { motion } from "framer-motion";
 import Ring from "./Ring";
 import Phone from "./Phone";
 import Typed from "./Typed";
+import ReelMaker from "./ReelMaker";
 
 async function copy(text, set, label) {
   try { await navigator.clipboard.writeText(text); set("Copied"); setTimeout(() => set(label), 1400); }
   catch { set("Copy blocked"); }
 }
 
-export default function IdeaCard({ idea, index, model, canClip, preview }) {
+export default function IdeaCard({ idea, index, model, canClip, preview, kind }) {
   const [scene, setScene] = useState(-1);
   const [clip, setClip] = useState({ state: "idle", url: null, msg: "" });
   const [cp1, setCp1] = useState("Copy full script");
@@ -73,6 +74,7 @@ export default function IdeaCard({ idea, index, model, canClip, preview }) {
         <button className="pbtn" type="button" onClick={() => copy(idea.videoPrompt, setCp2, "Copy AI video prompt")}>{cp2}</button>
       </div>
       {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
+      <ReelMaker idea={idea} kind={kind} disabled={preview} />
       <div className="evid"><b>In the Library:</b> {idea.evidence.text}{idea.why ? <><br />Why: {idea.why}</> : null}</div>
       <details><summary>Why this rating</summary>
         {idea.rating.parts.map(p => <div key={p.label}>{p.label}: <b>{p.score}/{p.max}</b> - {p.note}</div>)}
