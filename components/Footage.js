@@ -6,7 +6,7 @@ import BrandKit, { loadBrand } from "./BrandKit";
 
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB";
 
-function send(file, sign, onProgress) {
+export function send(file, sign, onProgress) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open("PUT", sign.uploadUrl);
@@ -45,6 +45,8 @@ export default function Footage({ ideas }) {
     } catch { setMsg("Could not load your files."); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // A Reel made on the Ideas page is saved straight into the footage: show it.
+  useEffect(() => { window.addEventListener("hooksmith:files", load); return () => window.removeEventListener("hooksmith:files", load); }, [load]);
 
   // Signs, uploads and reports progress for one file. Used for drops and for saving edits.
   async function upload(file, onProgress = () => {}) {

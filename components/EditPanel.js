@@ -43,7 +43,7 @@ const voiceCache = {};
 // Development only: lets tests drive the editor from the browser console.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") import("@/lib/editor").then(m => { window.__hooksmithEditor = m; });
 
-async function transcribe(blob, language) {
+export async function transcribe(blob, language) {
   const fd = new FormData();
   fd.append("audio", blob, "voice.mp3");
   if (language) fd.append("language", language);
@@ -64,7 +64,7 @@ async function convert(words, to) {
 }
 const joinCache = {};
 
-async function makeVoice({ script, voice }) {
+export async function makeVoice({ script, voice }) {
   const k = voice + "|" + script;
   if (voiceCache[k]) return voiceCache[k];
   const r = await fetch("/api/edits/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script, voice }) });

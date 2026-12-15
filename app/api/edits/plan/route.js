@@ -203,16 +203,15 @@ How to edit well:
 - Things you cannot do (replacing the person or their face, changing the background scene, generating new footage${brollOn ? "" : ", B-roll"}): list each in "unsupported", in plain words with a short reason (for example "Changing the person needs paid AI video generation").
 - "summary": one friendly sentence telling the creator what this edit will do to their clip.
 Return ONLY JSON: {"recipe": {...all fields...}, "summary": "...", "unsupported": [strings]}`;
-  // AI answers sometimes have small JSON slips (comments, trailing commas): fix those, and ask once more if needed.
+  // AI answers sometimes have small JSON slips (comments, trailing commas): fix those.
   const parse = out => {
     const t = out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1);
     try { return JSON.parse(t); }
     catch { return JSON.parse(t.replace(/\/\/[^\n"]*$/gm, "").replace(/,\s*([}\]])/g, "$1")); }
   };
   try {
-    let j;
-    try { j = parse(await generate(ask)); }
-    catch { j = parse(await generate(ask + "\nReturn strictly valid JSON: double-quoted keys, no comments, no trailing commas.")); }
+    // An answer that still won't parse goes to the next AI model.
+    const j = parse(await generate(ask, { check: parse }));
     const recipe = sanitize(j.recipe || j, musicFiles);
     const notes = (Array.isArray(j.unsupported) ? j.unsupported : []).map(x => String(x).slice(0, 200)).slice(0, 6);
     // A cleaned-up MP3 has no picture: the AI's one-line summary sometimes still promises zooms and captions.

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Ring from "./Ring";
 import Phone from "./Phone";
 import Typed from "./Typed";
+import ReelMaker from "./ReelMaker";
 import { nthSlot, fmtSlot, windowFor } from "@/lib/posttime";
 
 async function copy(text, set, label) {
@@ -87,6 +88,7 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind, o
         {!preview && <button className="pbtn" type="button" onClick={save}>{saved}</button>}
       </div>
       {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
+      <ReelMaker idea={idea} kind={kind} disabled={preview} />
       {(idea.sounds?.length > 0 || slot) && (
         <div className="trend">
           {idea.sounds?.length > 0 && <div><b>Trending sounds that match:</b>

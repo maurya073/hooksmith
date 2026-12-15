@@ -236,6 +236,14 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .ignums dd{margin:0;font-weight:600;font-size:15px}
 .capbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .capbar .l{margin-bottom:0}
+.reelmaker{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.reelmaker .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.inp.mini{width:auto;display:inline-block;padding:5px 10px;font-size:12.5px;margin-left:4px}
+.reelprog{margin-top:12px;display:grid;gap:6px;font-size:13.5px}
+.reelprog .bar{height:6px;border-radius:99px;background:var(--panel-2);overflow:hidden}
+.reelprog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+.reelout{margin-top:12px;display:grid;gap:10px;justify-items:start}
+.reelout video{width:min(300px,100%);aspect-ratio:9/16;border-radius:16px;background:#000}
 
 /* Trending sounds and post time */
 .trend{margin-top:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03);font-size:14px;line-height:1.5}
