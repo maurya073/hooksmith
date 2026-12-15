@@ -86,7 +86,7 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind })
           {slot && <div style={{ marginTop: 8 }}><b>Best time to post:</b> {slot}<br /><small>{windowFor(kind).why}. A general guide, not your own account's numbers.</small></div>}
         </div>
       )}
-      <div className="evid"><b>In the Library:</b> {idea.evidence.text}{idea.why ? <><br />Why: {idea.why}</> : null}</div>
+      {idea.why ? <div className="evid">Why: {idea.why}</div> : null}
       <details><summary>Why this rating</summary>
         {idea.rating.parts.map(p => <div key={p.label}>{p.label}: <b>{p.score}/{p.max}</b> - {p.note}</div>)}
       </details>
