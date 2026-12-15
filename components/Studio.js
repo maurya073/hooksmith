@@ -103,6 +103,9 @@ export default function Studio({ stats }) {
   const [aud, setAud] = useState("");
   const [goal, setGoal] = useState("bookings");
   const [cam, setCam] = useState("owner");
+  const [city, setCity] = useState("");
+  const [offer, setOffer] = useState("");
+  const [price, setPrice] = useState("");
   const [model, setModel] = useState("wan");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -114,7 +117,7 @@ export default function Studio({ stats }) {
     if (!kind.trim()) { setErr("Tell me what kind of business it is."); return; }
     setBusy(true); setErr(""); setRes(null);
     try {
-      const r = await fetch("/api/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, biz, aud, goal, cam }) });
+      const r = await fetch("/api/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, biz, aud, goal, cam, city, offer, price }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Something went wrong.");
       setRes(j); setStamp(s => s + 1);
@@ -128,7 +131,7 @@ export default function Studio({ stats }) {
       <main className="wrap">
         <div className="top">
           <div className="logo"><img src="/logo.png" alt="" width="34" height="34" />Hooksmith</div>
-          <nav className="nav"><Link href="/" className="on">Ideas</Link><Link href="/instagram">Instagram</Link><AccountMenu /></nav>
+          <nav className="nav"><Link href="/" className="on">Ideas</Link><Link href="/saved">Saved</Link><Link href="/instagram">Instagram</Link><AccountMenu /></nav>
         </div>
 
         <motion.section className="hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}>
@@ -144,6 +147,14 @@ export default function Studio({ stats }) {
             <input id="biz" className="inp" value={biz} onChange={e => setBiz(e.target.value)} placeholder="e.g. Maple Street Bakery" />
             <label className="l" htmlFor="aud">Who is it for?</label>
             <input id="aud" className="inp" value={aud} onChange={e => setAud(e.target.value)} placeholder="e.g. busy parents in Pune" />
+            <label className="l" htmlFor="city">City or area (optional)</label>
+            <input id="city" className="inp" value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Koregaon Park, Pune" maxLength={80} />
+            <label className="l" htmlFor="offer">Best-seller or current offer (optional)</label>
+            <input id="offer" className="inp" value={offer} onChange={e => setOffer(e.target.value)} placeholder="e.g. cold brew, 20% off for December" maxLength={160} />
+            <label className="l" htmlFor="price">Price level (optional)</label>
+            <select id="price" className="inp" value={price} onChange={e => setPrice(e.target.value)}>
+              <option value="">Not sure</option><option value="budget">Budget</option><option value="mid">Mid-range</option><option value="premium">Premium</option>
+            </select>
             <label className="l">Main goal</label>
             <div className="chips">{GOALS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={goal === v} onClick={() => setGoal(v)}>{l}</button>)}</div>
             <label className="l">Who is on camera</label>
@@ -168,7 +179,7 @@ export default function Studio({ stats }) {
               {!busy && res && (
                 <motion.div key={"r" + stamp} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <div className="rhead"><h2>Six ideas for {kind}</h2><span>Best rated first</span></div>
-                  <div className="cards">{res.ideas.map((idea, i) => <IdeaCard key={idea.id} idea={idea} index={i} model={model} kind={res.kind} />)}</div>
+                  <div className="cards">{res.ideas.map((idea, i) => <IdeaCard key={idea.id} idea={idea} index={i} model={model} kind={res.kind} ownWindow={res.ownWindow} />)}</div>
                 </motion.div>
               )}
               {!busy && !res && (

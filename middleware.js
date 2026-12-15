@@ -18,7 +18,7 @@ async function gate(req, signedIn){
   const { pathname } = req.nextUrl;
   if(isPublic(pathname)) return NextResponse.next();
   if(signedIn) return NextResponse.next();                  // signed in with Google or an email code
-  if(pw && req.cookies.get("hs_auth")?.value === await token(pw)) return NextResponse.next();  // team password
+  if(pw && process.env.HOOKSMITH_TEAM_LOGIN !== "off" && req.cookies.get("hs_auth")?.value === await token(pw)) return NextResponse.next();  // team password
   if(pathname.startsWith("/api/")) return NextResponse.json({error:"Not signed in"},{status:401});
   const url=req.nextUrl.clone(); url.pathname="/login"; url.search=""; return NextResponse.redirect(url);
 }

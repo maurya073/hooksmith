@@ -1,4 +1,5 @@
 "use client";
+import AccountReport from "./AccountReport";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import IgReels from "./IgReels";
@@ -54,7 +55,7 @@ export default function InstagramPanel() {
         </motion.div>
       )}
     </section>
-    {s?.connected && <><IgPost username={s.username} onPosted={() => setPosted(x => x + 1)} /><IgReels refresh={posted} username={s.username} /></>}
+    {s?.connected && <><IgPost username={s.username} onPosted={() => setPosted(x => x + 1)} /><IgReels refresh={posted} username={s.username} /><AccountReport connected /></>}
     </>
   );
 }

@@ -10,6 +10,8 @@ export default function IgPost({ onPosted, username }) {
   const [files, setFiles] = useState(null);
   const [pick, setPick] = useState("");
   const [caption, setCaption] = useState("");
+  // "Post this" on a saved idea opens this page with its text as the caption to edit.
+  useEffect(() => { try { const c = new URLSearchParams(window.location.search).get("caption"); if (c) setCaption(c.slice(0, 2000)); } catch {} }, []);
   const [state, setState] = useState("idle"); // idle | sending | processing | publishing | done | error
   const [msg, setMsg] = useState("");
   const [link, setLink] = useState("");
