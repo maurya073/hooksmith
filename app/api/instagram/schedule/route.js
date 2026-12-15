@@ -5,7 +5,7 @@ import { validName, mode } from "@/lib/storage";
 import { whoAmI } from "@/lib/who";
 import { listJobs, saveJobs, newJob, publicJob } from "@/lib/schedule";
 
-const MIN = 10 * 60000, MAX = 28 * 24 * 3600000;
+const MIN = 2 * 60000;
 
 export async function GET() {
   const jobs = await listJobs(await whoAmI());
@@ -22,8 +22,7 @@ export async function POST(req) {
   if (!validName(name) || !name.endsWith(".mp4")) return NextResponse.json({ error: "Pick an MP4 video from Your footage." }, { status: 400 });
   const t = Date.parse(b.at);
   if (!Number.isFinite(t)) return NextResponse.json({ error: "Pick a date and time." }, { status: 400 });
-  if (t < Date.now() + MIN) return NextResponse.json({ error: "Pick a time at least 10 minutes from now." }, { status: 400 });
-  if (t > Date.now() + MAX) return NextResponse.json({ error: "You can schedule up to 28 days ahead." }, { status: 400 });
+  if (t < Date.now() + MIN) return NextResponse.json({ error: "Pick a time in the future." }, { status: 400 });
   if (t > conn.expires) return NextResponse.json({ error: "Your Instagram connection ends before that time. Pick an earlier time or reconnect." }, { status: 400 });
   const who = await whoAmI();
   const jobs = await listJobs(who);
