@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { loadConn } from "@/lib/igstore";
-import { graph, reelInsights } from "@/lib/igapi";
+import { graph, reelInsights, reelWatch } from "@/lib/igapi";
 
 // The connected account's latest Reels with their numbers (instagram_basic + instagram_manage_insights).
 export async function GET(req) {
@@ -22,6 +22,7 @@ export async function GET(req) {
       likes: m.like_count ?? null,
       comments: m.comments_count ?? null,
       insights: await reelInsights(m.id, conn.token),
+      watch: await reelWatch(m.id, conn.token),
     })));
     return NextResponse.json({ username: conn.username, reels: withNumbers });
   } catch (e) {
