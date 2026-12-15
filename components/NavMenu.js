@@ -22,7 +22,7 @@ export default function NavMenu({ current = "/" }) {
   return (
     <div className="navmenu" ref={box}>
       <button type="button" className="navmenu-btn" aria-label="Menu" title="Menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 9h16M9 15h11" /></svg>
       </button>
       {open && (
         <div className="navmenu-pop" role="menu">
