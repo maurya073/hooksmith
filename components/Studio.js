@@ -165,7 +165,6 @@ export default function Studio({ stats }) {
             </details>
             <button className="cta" disabled={busy}>{busy ? "Writing six ideas..." : "Write my ideas"}</button>
             {err && <div className="err">{err}</div>}
-            <p className="note">Clips cost money per second. Start with the cheaper models and make clips only for scripts you like.</p>
           </form>
 
           <section aria-live="polite">
