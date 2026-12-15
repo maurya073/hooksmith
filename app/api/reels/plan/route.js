@@ -17,14 +17,23 @@ const anchor = (q, kind) => {
   return `${words[0]} ${q}`.split(" ").slice(0, 4).join(" ");
 };
 
+const JOIN = new Set(["and", "but", "or", "so", "with", "to", "who", "which", "that", "after", "before", "because", "when", "while", "from", "for", "in", "on", "at"]);
 // Splits a scene's words into cuts of about 8 words, ending at a comma or full stop when one is near.
 function chunks(text) {
   const w = text.split(" ").filter(Boolean), out = [];
   let cur = [];
-  for (const x of w) {
+  const stop = x => /[,.!?;:—]$/.test(x || "");
+  w.forEach((x, k) => {
     cur.push(x);
-    if ((cur.length >= 5 && /[,.!?;:—]$/.test(x)) || cur.length >= 9) { out.push(cur.join(" ")); cur = []; }
-  }
+    // Cut at a pause; at 9 words cut anyway, unless a pause is at most 4 words away (no "inventory | mess" cuts).
+    const near = !stop(x) && cur.length < 13 && [1, 2, 3, 4].some(d => stop(w[k + d]));
+    if (cur.length >= 5 && stop(x)) { out.push(cur.join(" ")); cur = []; }
+    else if (cur.length >= 9 && !near) {
+      // A forced cut goes before a joining word when there is one ("vendors struggle | with inventory mess").
+      const j = cur.findLastIndex((y, i) => i >= 4 && JOIN.has(y.toLowerCase()));
+      if (j > 0) { out.push(cur.slice(0, j).join(" ")); cur = cur.slice(j); } else { out.push(cur.join(" ")); cur = []; }
+    }
+  });
   if (cur.length) cur.length < 3 && out.length ? (out[out.length - 1] += " " + cur.join(" ")) : out.push(cur.join(" "));
   return out;
 }
@@ -47,62 +56,55 @@ export async function POST(req) {
   const idea = { title: clean(i.title, 100), textHook: clean(i.textHook, 120), scenes };
   const kind = clean(b.kind, 60);
   if (!providers().length) return NextResponse.json(simple(idea, kind));
-  // A Reel runs about 30 seconds (about 105 words at the AI voices' pace). Ideas written before that rule are often 20 words,
-  // which makes a 7 second video, so a short script is grown into a full voiceover first.
-  const words = s => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean).length;
-  const want = words(scenes.map(s => s.say).join(" "));
-  const grow = want < 80;
+  // The voiceover is the idea's SAY text word for word, cut here into lines of about 5 to 9 words at natural pauses,
+  // so the Reel says exactly what the card shows. The AI only plans the picture for each line, from that scene's SHOW.
+  const base = scenes.flatMap((s, k) => chunks(s.say).map(say => ({ say, scene: k })));
+  const fall = simple(idea, kind).lines;
 
   const ask = `You are a short-form video editor making a faceless Instagram Reel from stock footage for a small business${kind ? ` (${kind})` : ""}.
-The script, scene by scene (SAY = the voiceover, SHOW = what the picture should show):
-${scenes.map((s, k) => `${k + 1}. SAY: ${s.say}\n   SHOW: ${s.show}`).join("\n")}
+The scenes (SHOW = what the picture should show during that scene):
+${scenes.map((s, k) => `Scene ${k + 1} SHOW: ${s.show}`).join("\n")}
 
-Make the shot list:
-${grow ? `- The script is too short for a 30 second Reel. First rewrite it into ONE full voiceover of 100 to 110 words (count them before you answer: under 100 words is too short):
-  keep its first sentence (the spoken hook) word for word, keep its meaning and end with its call to action,
-  and fill the middle with the story (the customer's problem, what this business does about it, one or two concrete details of how).
-  Talk like a person telling a friend: full flowing sentences with connecting words, not slogans.
-  Never invent prices, discounts, numbers, awards or customer quotes.
-- Then split` : `- Keep the voiceover words exactly as written, in the same order. Do not add or drop words.
-- Split them`} into lines at natural pauses so each line is ONE CUT of about 1.5 to 3.5 seconds of speech (roughly 4 to 10 words). Usually ${grow ? "10 to 14" : "6 to 10"} lines in total.
-- For each line write "show": what the picture shows during this line, 5 to 12 words, taken from the SHOW of the scene the line belongs to
-  (split that SHOW across the scene's lines in order: the first line gets its first moment, and so on).
-- For each line write "query": 2 to 4 plain English words to search a stock-video site for a clip of exactly that "show" moment
+The voiceover is already cut into ${base.length} lines. Do NOT change, merge, split or reorder them:
+${base.map((l, n) => `${n + 1}. [scene ${l.scene + 1}] ${l.say}`).join("\n")}
+
+For EACH line, in the same order, write:
+- "show": what the picture shows during this line, 5 to 12 words, taken from the SHOW of its scene
+  (split that scene's SHOW across its lines in order: the scene's first line gets its first moment, and so on).
+- "query": 2 to 4 plain English words to search a stock-video site for a clip of exactly that "show" moment
   (the action and the object, e.g. "heat gun frozen pipe", "plumber fixing sink", not a mood).
-  Every query must show the real world of THIS business${kind ? ` (${kind})` : ""}: its place, its staff at work, its customers, its products, e.g. "hairdresser cutting hair", "salon client mirror", "barista pouring coffee".
-  Never read figures of speech literally ("heart-stopping" is NOT a heart, "cutting corners" is NOT scissors): show the business moment the line is about.
+  Every query must show the real world of THIS business${kind ? ` (${kind})` : ""}: its place, its staff at work, its customers, its products.
+  Never read figures of speech literally: show the business moment the line is about.
   Concrete and visual only. Never brand names, text on screen, abstract ideas, animals or sports unless the business is about them.
-- Neighbouring lines need different queries so the picture changes.
-- For an animated version of the Reel, each line also gets:
-  "emoji": ONE emoji, the main thing in the picture (the object or person of the moment, e.g. 🚰 🥶 🚿 💇 ☕ 📞),
-  "prop": ONE other emoji that acts on it: for a fix, the tool or thing the business uses (🔧 🔥 ✂️ 🧽); for a problem, what keeps going wrong (💧 ❄️ 💸 ⏰); otherwise something that belongs with it,
-  "word": the line's ONE key word to show huge behind the picture (e.g. FROZEN, 20 MIN, WARM), at most 10 letters,
-  and "mood": "problem" (something goes wrong), "fix" (the business solves it), "cta" (the call to action) or "neutral".
-  These four describe THAT line's own words, nothing earlier or later: "water stopped flowing" is a problem with 🚰 and 💧, "fired up a heat gun" is a fix with 🔥.
-  "cta" is only for the last line or two, where the viewer is asked to act (call, book, visit, order).
-- "emphasis": up to 6 single words from the voiceover that matter most (numbers, results, the offer).
-- "cta": a 2 to 4 word call to action for the end screen that fits the last line, e.g. "Book your slot", "Visit us today".
-Return ONLY JSON: {"lines":[{"say":"...","show":"...","query":"...","emoji":"...","prop":"...","word":"...","mood":"..."}],"emphasis":["..."],"cta":"..."}`;
+  Neighbouring lines need different queries so the picture changes.
+- "emoji": ONE emoji, the main thing in the picture; "prop": ONE other emoji that acts on it (a tool for a fix, what goes wrong for a problem);
+  "word": the line's ONE key word to show huge behind the picture, at most 10 letters;
+  "mood": "problem", "fix", "cta" (only the last line or two, asking the viewer to act) or "neutral". These describe THAT line's own words.
+Also "emphasis": up to 6 single words from the voiceover that matter most, and "cta": a 2 to 4 word call to action for the end screen.
+Return ONLY JSON with exactly ${base.length} lines: {"lines":[{"n":1,"show":"...","query":"...","emoji":"...","prop":"...","word":"...","mood":"..."}],"emphasis":["..."],"cta":"..."}`;
 
-  // The AI must keep the script (or, when growing it, reach about 30 seconds). An answer that doesn't fit
-  // counts as a failed answer, so the next AI model is asked; if none fits, the plain plan.
+  // The words always come from the script; the AI's answer only fills in the pictures. A line it missed keeps the plain plan's picture.
   const read = t => {
     const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
     const MOODS = ["problem", "fix", "cta", "neutral"];
-    const lines = (Array.isArray(j.lines) ? j.lines : []).map(l => ({
-      say: clean(l?.say, 220), show: clean(l?.show, 160), query: query(l?.query),
-      emoji: firstEmoji(l?.emoji), prop: firstEmoji(l?.prop), word: clean(l?.word, 12).replace(/[^\p{L}\p{N} %']/gu, ""),
-      mood: MOODS.includes(l?.mood) ? l.mood : "neutral",
-    })).filter(l => l.say && l.query).slice(0, 18);
-    const got = words(lines.map(l => l.say).join(" "));
-    const ok = grow ? got >= Math.max(75, want + 5) && got <= 130 : got >= want * 0.85 && got <= want * 1.2;   // a grown script near 30 s; the end card fills the rest
-    if (lines.length < 2 || !ok) throw new Error(`answer did not fit (${got} words for ${want}, ${lines.length} lines)`);
+    const got = Array.isArray(j.lines) ? j.lines : [];
+    const lines = base.map((b, n) => {
+      const l = got.find(x => Number(x?.n) === n + 1) || got[n] || {};
+      const q = query(l.query);
+      return q ? {
+        say: b.say, show: clean(l.show, 160) || fall[n].show, query: q,
+        emoji: firstEmoji(l.emoji), prop: firstEmoji(l.prop), word: clean(l.word, 12).replace(/[^\p{L}\p{N} %']/gu, ""),
+        mood: MOODS.includes(l.mood) ? l.mood : "neutral",
+      } : { ...fall[n], say: b.say };
+    });
+    const filled = lines.filter((l, n) => got[n] && query(got.find(x => Number(x?.n) === n + 1)?.query || got[n]?.query)).length;
+    if (filled < Math.ceil(base.length * 0.7)) throw new Error(`answer did not fit (${filled} of ${base.length} lines planned)`);
     return { j, lines };
   };
   try {
     const { j, lines } = read(await generate(ask, { check: read }));
     return NextResponse.json({
-      lines,   // no business word forced in: the searches are concrete moments now, and /api/reels/clips checks the topic
+      lines,
       emphasis: (Array.isArray(j.emphasis) ? j.emphasis : []).map(w => clean(w, 24)).filter(Boolean).slice(0, 6),
       cta: clean(j.cta, 30),
     });
