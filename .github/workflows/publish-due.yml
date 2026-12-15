@@ -1,0 +1,18 @@
+name: Post scheduled Reels
+# Every 5 minutes, ask Hooksmith to publish any Reel whose time has come.
+# Needs two repository secrets (Settings > Secrets and variables > Actions): APP_URL and CRON_SECRET.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Hooksmith to publish due Reels
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Secrets not set yet"; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/publish-due"

@@ -22,7 +22,7 @@ export default function AccountReport({ connected }) {
     <section className="sec">
       <h2 style={{ fontSize: 22 }}>Read my account</h2>
       <p>Hooksmith reads your recent Reels, works out what has worked for you and the best days and times to post, and uses it when writing your next ideas.</p>
-      <button className="cta" type="button" disabled={busy} onClick={run}>{busy ? "Reading your Reels..." : rep ? "Read again" : "Read my account"}</button>
+      <button className="pbtn go" type="button" disabled={busy} onClick={run}>{busy ? "Reading your Reels..." : rep ? "Read again" : "Read my account"}</button>
       {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
       {rep && (
         <div className="trend" style={{ marginTop: 12 }}>
