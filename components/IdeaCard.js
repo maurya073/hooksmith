@@ -29,7 +29,8 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind, o
     try {
       const r = await fetch("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: idea.videoPrompt, model }) });
       const j = await r.json();
-      if (j.demo) { setClip({ state: "idle", url: null, msg: j.error }); return; }
+      // No paid AI-video key on this site: say so kindly and point to the free Reel maker below.
+      if (j.demo) { setClip({ state: "info", url: null, msg: "AI clips need a paid AI-video plan, so they are off here. Use 🎬 Make this Reel below: it is free." }); return; }
       if (!r.ok || !j.requestId) throw new Error(j.error || "Failed");
       const tick = async () => {
         const s = await (await fetch(`/api/clips/status?id=${j.requestId}&model=${j.model}`)).json();
@@ -88,6 +89,7 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind, o
         {!preview && <button className="pbtn" type="button" onClick={save}>{saved}</button>}
       </div>
       {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
+      {clip.msg && clip.state === "info" && <div className="hint" style={{ marginTop: 8 }}>{clip.msg}</div>}
       <ReelMaker idea={idea} kind={kind} disabled={preview} />
       {(idea.sounds?.length > 0 || slot) && (
         <div className="trend">
