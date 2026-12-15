@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { loadConn } from "@/lib/igstore";
 import { graph } from "@/lib/igapi";
-import { mode, admin, BUCKET, validName } from "@/lib/storage";
+import { mode, admin, BUCKET, validName, filePath } from "@/lib/storage";
+import { whoAmI } from "@/lib/who";
 
 // Posting a Reel takes three calls (instagram_content_publish):
 //   POST { name, caption }  -> Instagram starts downloading the video; returns a container id
@@ -29,7 +30,7 @@ export async function POST(req) {
     if (mode() !== "supabase") return NextResponse.json({ error: "Posting needs Supabase storage, so Instagram can download the video." }, { status: 503 });
     const caption = String(b.caption || "").slice(0, 2200);
     // A signed link that lasts 1 hour: long enough for Instagram to fetch the file, then it expires.
-    const { data, error } = await admin().storage.from(BUCKET).createSignedUrl(name, 3600);
+    const { data, error } = await admin().storage.from(BUCKET).createSignedUrl(filePath(await whoAmI(), name), 3600);
     if (error || !data?.signedUrl) throw new Error("Could not find that video in storage.");
     const c = await graph(`/${conn.id}/media`, conn.token, { media_type: "REELS", video_url: data.signedUrl, caption, share_to_feed: "true" }, "POST");
     return NextResponse.json({ container: c.id });

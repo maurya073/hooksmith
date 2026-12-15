@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { mode, admin, ensureBucket, BUCKET, MAX_MB, safeName } from "@/lib/storage";
+import { mode, admin, ensureBucket, BUCKET, MAX_MB, safeName, filePath } from "@/lib/storage";
+import { whoAmI } from "@/lib/who";
 
 // Always run on request: never serve a file list or storage status baked in at build time.
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function POST(req) {
   try {
     const sb = admin();
     await ensureBucket(sb);
-    const { data, error } = await sb.storage.from(BUCKET).createSignedUploadUrl(s.name);
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUploadUrl(filePath(await whoAmI(), s.name));
     if (error) throw error;
     return NextResponse.json({ mode: "supabase", name: s.name, uploadUrl: data.signedUrl });
   } catch (e) {
