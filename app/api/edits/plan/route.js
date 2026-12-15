@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
+import { takeOne } from "@/lib/limits";
 import { sanitize, describe, fromKeywords, defaults, COLORS, SCRIPTS, CAPTION_STYLES, LOOKS, VOICES, HIDE_BANDS, CAMERA, TRANSITIONS, STYLES, BUILTIN_MUSIC } from "@/lib/recipe";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +77,8 @@ function factNotes(r, facts) {
 // Turns a plain-words edit request into a recipe from the fixed menu in lib/recipe.js.
 // The AI never writes FFmpeg commands: it can only fill in the recipe's fields.
 export async function POST(req) {
+  const lim = await takeOne("edits");
+  if (!lim.ok) return NextResponse.json({ error: lim.message }, { status: 429 });
   const b = await req.json().catch(() => ({}));
   const prompt = String(b.prompt || "").trim().slice(0, 1500);
   if (prompt.length < 3) return NextResponse.json({ error: "Tell me what kind of edit you want." }, { status: 400 });

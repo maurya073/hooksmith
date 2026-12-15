@@ -5,17 +5,21 @@ import Ring from "./Ring";
 import Phone from "./Phone";
 import Typed from "./Typed";
 import ReelMaker from "./ReelMaker";
+import { nthSlot, fmtSlot, windowFor } from "@/lib/posttime";
 
 async function copy(text, set, label) {
   try { await navigator.clipboard.writeText(text); set("Copied"); setTimeout(() => set(label), 1400); }
   catch { set("Copy blocked"); }
 }
 
-export default function IdeaCard({ idea, index, model, canClip, preview, kind }) {
+export default function IdeaCard({ idea, index, model, canClip, preview, kind, ownWindow }) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { if (kind) { const d = nthSlot(kind, index, new Date(), ownWindow); setSlot(d ? fmtSlot(d) : null); } }, [kind, index, ownWindow]);
   const [scene, setScene] = useState(-1);
   const [clip, setClip] = useState({ state: "idle", url: null, msg: "" });
   const [cp1, setCp1] = useState("Copy full script");
   const [cp2, setCp2] = useState("Copy AI video prompt");
+  const [saved, setSaved] = useState("Save idea");
   const poll = useRef(null);
   useEffect(() => () => clearTimeout(poll.current), []);
 
@@ -39,6 +43,15 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind })
 
   const full = `${idea.title} (${idea.hookType}, rated ${idea.rating.total}/10)\nText on screen: ${idea.textHook}\n\n` +
     idea.scenes.map(s => `${s.t}\n  SAY: ${s.say}\n  SHOW: ${s.show}`).join("\n\n");
+  async function save() {
+    if (preview || saved !== "Save idea") return;
+    setSaved("Saving...");
+    try {
+      const r = await fetch("/api/saved", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea, kind, slot }) });
+      setSaved(r.ok ? "Saved" : "Could not save");
+    } catch { setSaved("Could not save"); }
+    setTimeout(() => setSaved("Save idea"), 2200);
+  }
   const top = index < 3;
   return (
     <motion.article className={"card" + (top ? " best" : "")}
@@ -72,10 +85,20 @@ export default function IdeaCard({ idea, index, model, canClip, preview, kind })
         </button>
         <button className="pbtn" type="button" onClick={() => copy(full, setCp1, "Copy full script")}>{cp1}</button>
         <button className="pbtn" type="button" onClick={() => copy(idea.videoPrompt, setCp2, "Copy AI video prompt")}>{cp2}</button>
+        {!preview && <button className="pbtn" type="button" onClick={save}>{saved}</button>}
       </div>
       {clip.msg && clip.state === "idle" && <div className="err">{clip.msg}</div>}
       <ReelMaker idea={idea} kind={kind} disabled={preview} />
-      <div className="evid"><b>In the Library:</b> {idea.evidence.text}{idea.why ? <><br />Why: {idea.why}</> : null}</div>
+      {(idea.sounds?.length > 0 || slot) && (
+        <div className="trend">
+          {idea.sounds?.length > 0 && <div><b>Trending sounds that match:</b>
+            <ul>{idea.sounds.map(s => <li key={s.title}><b>{s.title}</b> - {s.artist}{s.own ? " (original audio)" : ""}<span> {s.use}</span></li>)}</ul>
+            <small>Trending as of {idea.soundsAsOf}. Search the sound in Instagram's audio picker. If it is greyed out for business accounts, use an "original audio" sound or royalty-free music.</small>
+          </div>}
+          {slot && <div style={{ marginTop: 8 }}><b>Best time to post:</b> {slot}<br /><small>{windowFor(kind, ownWindow).why}. A general guide, not your own account's numbers.</small></div>}
+        </div>
+      )}
+      {idea.why ? <div className="evid">Why: {idea.why}</div> : null}
       <details><summary>Why this rating</summary>
         {idea.rating.parts.map(p => <div key={p.label}>{p.label}: <b>{p.score}/{p.max}</b> - {p.note}</div>)}
       </details>

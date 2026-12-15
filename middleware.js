@@ -7,7 +7,7 @@ async function token(pw){
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
 }
 // Pages that stay open: sign-in, and the three pages Meta must open for app review, plus icons.
-const PUBLIC = ["/login","/sign-up","/api/login","/api/instagram/callback","/privacy","/terms","/data-deletion","/logo.png","/icon.png","/apple-icon.png"];
+const PUBLIC = ["/login","/sign-up","/api/login","/api/instagram/callback","/api/cron/publish-due","/privacy","/terms","/data-deletion","/logo.png","/icon.png","/apple-icon.png"];
 const isPublic = (p) => PUBLIC.includes(p) || p.startsWith("/login/") || p.startsWith("/sign-up/");
 
 const accounts = !!(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
@@ -18,7 +18,7 @@ async function gate(req, signedIn){
   const { pathname } = req.nextUrl;
   if(isPublic(pathname)) return NextResponse.next();
   if(signedIn) return NextResponse.next();                  // signed in with Google or an email code
-  if(pw && req.cookies.get("hs_auth")?.value === await token(pw)) return NextResponse.next();  // team password
+  if(pw && process.env.HOOKSMITH_TEAM_LOGIN !== "off" && req.cookies.get("hs_auth")?.value === await token(pw)) return NextResponse.next();  // team password
   if(pathname.startsWith("/api/")) return NextResponse.json({error:"Not signed in"},{status:401});
   const url=req.nextUrl.clone(); url.pathname="/login"; url.search=""; return NextResponse.redirect(url);
 }

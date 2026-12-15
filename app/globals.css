@@ -244,3 +244,22 @@ a.pbtn{text-decoration:none;color:inherit;display:inline-block}
 .reelprog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
 .reelout{margin-top:12px;display:grid;gap:10px;justify-items:start}
 .reelout video{width:min(300px,100%);aspect-ratio:9/16;border-radius:16px;background:#000}
+
+/* Trending sounds and post time */
+.trend{margin-top:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03);font-size:14px;line-height:1.5}
+.trend ul{margin:6px 0 6px 18px;padding:0}
+.trend li span{opacity:.7}
+.trend small{opacity:.65;display:block;margin-top:2px}
+
+/* One menu button for the top-right links */
+.navmenu{position:relative}
+.navmenu-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;background:linear-gradient(135deg,#3b82f6,#22d3ee);border:0;color:#fff;border-radius:99px;cursor:pointer;box-shadow:0 6px 18px rgba(34,211,238,.25)}
+.navmenu-btn:hover{filter:brightness(1.08)}
+.navmenu-pop{position:absolute;right:0;top:calc(100% + 8px);min-width:210px;z-index:50;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:16px;border:1px solid var(--line);background:rgba(13,20,38,.96);backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.navmenu-pop a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:10px}
+.navmenu-pop a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.navmenu-pop a.on{color:#fff;background:rgba(255,255,255,.1)}
+.navmenu-foot{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:10px 6px 4px;border-top:1px solid var(--line)}
+.navmenu-mail{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navmenu-foot button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:8px 12px;font-size:13px;cursor:pointer}
+.navmenu-foot button:hover{background:var(--panel-2)}
