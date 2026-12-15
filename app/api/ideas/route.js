@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { provider, hasKey, generate } from "@/lib/llm";
 import { HOOKS, libraryLine, evidenceFor, rate } from "@/lib/insights";
 import { demoIdeas } from "@/lib/demo";
-import { SOUNDS, MOODS, moodFor, soundsFor } from "@/lib/sounds";
+import { SOUNDS, SOUNDS_AS_OF, MOODS, moodFor, soundsFor } from "@/lib/sounds";
+import { getLiveSounds, refreshIfStale } from "@/lib/soundsLive";
 import { takeOne } from "@/lib/limits";
 import { getJson } from "@/lib/store";
 import { whoAmI } from "@/lib/who";
@@ -28,6 +29,10 @@ export async function POST(req){
   const city=String(b.city||"").trim().slice(0,80);
   const offer=String(b.offer||"").trim().slice(0,160);
   const price=["budget","mid","premium"].includes(b.price)?b.price:"";
+  const liveSounds=await getLiveSounds();
+  after(()=>refreshIfStale());
+  const soundList=liveSounds?.sounds||SOUNDS;
+  const soundsAsOf=liveSounds?new Date(liveSounds.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):SOUNDS_AS_OF;
   const lim=await takeOne("ideas");
   if(!lim.ok) return NextResponse.json({error:lim.message},{status:429});
   const rep=await getJson(`report_${await whoAmI()}`,null);
@@ -57,7 +62,8 @@ Rules: specific to this exact business, filmable on a phone, plain words, no inv
       videoPrompt:String(x.videoPrompt||""), why:String(x.why||""),
     };
     idea.mood=moodFor(idea.hookType,x.mood);
-    idea.sounds=soundsFor(idea.mood);
+    idea.sounds=soundsFor(idea.mood,new Date(),soundList);
+    idea.soundsAsOf=soundsAsOf;
     idea.rating=rate(idea,!!aud,cam);
     idea.evidence=evidenceFor(idea.hookType,kind);
     return idea;
