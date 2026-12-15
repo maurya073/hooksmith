@@ -9,6 +9,7 @@ const NOTE = {
   connected: ["ok", "Instagram connected."],
   denied: ["err", "You cancelled the Instagram login."],
   failed: ["err", "Instagram could not connect. Check the app ID, secret and redirect address, then try again."],
+  teamonly: ["err", "Instagram connecting is limited to the team password login for now."],
   notconfigured: ["err", "Instagram is not set up on this site yet."],
 };
 
@@ -44,6 +45,8 @@ export default function InstagramPanel() {
               <div className="fmeta"><b style={{ textTransform: "none" }}>@{s.username}</b><span>Instagram account · connected until {new Date(s.expires).toLocaleDateString()}</span></div>
               <button className="pbtn" type="button" onClick={disconnect}>Disconnect</button>
             </>
+          ) : s.allowed === false ? (
+            <div className="fmeta"><b>Team login only for now</b><span>Instagram connecting is limited to the team password login while Meta reviews the app. Sign out, then choose "Use the team password instead".</span></div>
           ) : s.configured ? (
             <>
               <div className="fmeta"><b>No account connected</b><span>You will sign in on Instagram and approve Hooksmith.</span></div>

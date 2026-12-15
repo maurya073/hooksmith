@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { configured, redirectUri, STATE_COOKIE } from "@/lib/instagram";
+import { igAllowed } from "@/lib/who";
 
 // Instagram API with Unified Login: the permissions come from the configuration (config_id), not a scope list.
 export async function GET(req) {
   const home = new URL("/", req.url);
+  if (!(await igAllowed())) { home.pathname = "/instagram"; home.searchParams.set("ig", "teamonly"); return NextResponse.redirect(home); }
   if (!configured()) { home.searchParams.set("ig", "notconfigured"); return NextResponse.redirect(home); }
   const state = crypto.randomBytes(16).toString("hex");
   const u = new URL("https://www.facebook.com/dialog/oauth");
