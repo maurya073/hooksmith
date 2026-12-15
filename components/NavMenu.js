@@ -19,11 +19,9 @@ export default function NavMenu({ current = "/" }) {
     return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
   }, [open]);
   async function out() { await fetch("/api/logout", { method: "POST" }); window.location.href = "/login"; }
-  const label = (ITEMS.find(i => i[0] === current) || ITEMS[0])[1];
   return (
     <div className="navmenu" ref={box}>
-      <button type="button" className="navmenu-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span>{label}</span>
+      <button type="button" className="navmenu-btn" aria-label="Menu" title="Menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
       {open && (
