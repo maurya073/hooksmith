@@ -1,17 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
+import { loadBrand } from "./BrandKit";
 
 const label = n => n.replace(/^\d+-/, "").replace(/\.(mp4|mp3)$/, "").replace(/-/g, " ");
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Post one video from Your footage as a Reel. Nothing is posted until the person presses the button.
-export default function IgPost({ onPosted }) {
+export default function IgPost({ onPosted, username }) {
   const [files, setFiles] = useState(null);
   const [pick, setPick] = useState("");
   const [caption, setCaption] = useState("");
   const [state, setState] = useState("idle"); // idle | sending | processing | publishing | done | error
   const [msg, setMsg] = useState("");
   const [link, setLink] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [capErr, setCapErr] = useState("");
 
   useEffect(() => {
     fetch("/api/files").then(r => r.json()).then(j => {
@@ -19,6 +22,21 @@ export default function IgPost({ onPosted }) {
       setFiles(v); if (v[0]) setPick(v[0].name);
     }).catch(() => setFiles([]));
   }, []);
+
+  // The AI writes a caption from the video title, the brand name and anything already typed. The person edits it before posting.
+  async function write() {
+    setWriting(true); setCapErr("");
+    try {
+      const r = await fetch("/api/instagram/caption", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ video: pick ? label(pick) : "", about: caption, brand: loadBrand()?.name || "", account: username || "" }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setCaption(j.caption);
+    } catch (e) {
+      setCapErr(e.message || "Could not write a caption right now.");
+    }
+    setWriting(false);
+  }
 
   async function post() {
     setState("sending"); setMsg(""); setLink("");
@@ -60,9 +78,13 @@ export default function IgPost({ onPosted }) {
             {files.map(f => <option key={f.name} value={f.name}>{label(f.name)}</option>)}
           </select>
           {files.find(f => f.name === pick)?.url && <video src={files.find(f => f.name === pick).url} controls playsInline />}
-          <label className="l" htmlFor="igcap">Caption</label>
-          <textarea id="igcap" className="inp" rows={4} maxLength={2200} value={caption} onChange={e => setCaption(e.target.value)} disabled={busy} placeholder="Write the caption, with any hashtags." />
-          <button className="pbtn go" type="button" onClick={post} disabled={busy || !pick}>{busy ? "Posting…" : "Post to Instagram"}</button>
+          <div className="capbar">
+            <label className="l" htmlFor="igcap">Caption</label>
+            <button className="pbtn" type="button" onClick={write} disabled={busy || writing || !pick}>{writing ? "Writing…" : caption.trim() ? "✨ Rewrite it for me" : "✨ Write it for me"}</button>
+          </div>
+          <textarea id="igcap" className="inp" rows={6} maxLength={2200} value={caption} onChange={e => setCaption(e.target.value)} disabled={busy || writing} placeholder="Write the caption, or type a few words about the video and press Write it for me." />
+          {capErr && <div className="err">{capErr}</div>}
+          <button className="pbtn go" type="button" onClick={post} disabled={busy || writing || !pick}>{busy ? "Posting…" : "Post to Instagram"}</button>
           {busy && <span className="hint">{STEP[state]}</span>}
           {state === "done" && <div className="demo" style={{ margin: 0 }}>Posted.{link && <> <a href={link} target="_blank" rel="noreferrer">See it on Instagram</a></>}</div>}
           {state === "error" && <div className="err">{msg}</div>}

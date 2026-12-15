@@ -54,7 +54,7 @@ export default function InstagramPanel() {
         </motion.div>
       )}
     </section>
-    {s?.connected && <><IgPost onPosted={() => setPosted(x => x + 1)} /><IgReels refresh={posted} username={s.username} /></>}
+    {s?.connected && <><IgPost username={s.username} onPosted={() => setPosted(x => x + 1)} /><IgReels refresh={posted} username={s.username} /></>}
     </>
   );
 }
